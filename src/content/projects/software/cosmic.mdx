@@ -1,0 +1,24 @@
+---
+title: Cosmic
+world: software
+zone: apps
+role: Solo
+status: shipped
+start: Nov 2026
+summary: A black-and-white, black-hole themed watch face, music remote, timer and tiles for a Galaxy Watch6, based on Cygnus X-1.
+tldr: I replaced the stock pieces of my Galaxy Watch6 that I use every day with a matching set built around Cygnus X-1. It includes an animated accretion-disk watch face with gyro parallax, a YouTube Music remote where tapping the black hole plays or pauses, a timer drawn as matter falling into the hole, three tiles and a phone app for settings. No root required.
+tools: [Java, Wear OS, Watch Face Format, Android Canvas]
+tags: [Wear OS, Android, graphics, product]
+codeOnRequest: true
+hero:
+  video: /video/cosmic.webm
+  poster: /img/cosmic.webp
+order: 2
+---
+
+- **Watch face:** an animated disk, jet, companion star and twinkling stars. Battery and running-timer constellations light star by star.
+- **Cosmic Music:** the bezel scrubs through the song or controls volume. Opening the app plays a star cloud spiralling in to form the disk, and it reverses on exit.
+- **Cosmic Timer:** time left is a ring of matter falling in. The stopwatch tilts the black hole to a top-down view and shows laps as stars.
+- **Performance:** the disk's ~1,000 streaks are rendered once into ring images, and each frame only rotates and squashes them. Drawing the arcs live ran at 5–8 fps on the watch.
+
+The black hole on this site's home page borrows Cosmic's look.

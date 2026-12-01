@@ -1,0 +1,25 @@
+---
+title: LaTeX Dojo
+world: software
+zone: tools
+role: Solo
+status: shipped
+start: Oct 2026
+summary: A practice dojo for typing LaTeX math. Match a rendered target equation, with equivalent source accepted.
+tldr: You see a rendered equation and type LaTeX until yours looks the same. Both are rendered with KaTeX and the outputs are compared, so equivalent source passes (x^2 matches x^{2}, \frac matches \dfrac) and only real differences fail.
+tools: [TypeScript, KaTeX, CodeMirror, Vite, Vitest, GitHub Actions]
+tags: [web app, education, math typesetting]
+links:
+  repo: https://github.com/R0mba-Na11avan/latex-dojo
+  demo: https://r0mba-na11avan.github.io/latex-dojo/
+hero:
+  video: /video/latex-dojo.webm
+  poster: /img/latex-dojo.webp
+order: 3
+---
+
+The interesting part is the matcher. Comparing LaTeX source strings fails on harmless differences, so the dojo compares rendered output instead and normalizes spacing: thin spaces are ignored, `\quad` still counts.
+
+Problems live in one JSON file, and a test suite checks that every problem renders and has a unique ID. Pushes build, test and deploy to GitHub Pages.
+
+[Try it live](https://r0mba-na11avan.github.io/latex-dojo/).

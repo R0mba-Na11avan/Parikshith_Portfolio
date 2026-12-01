@@ -1,0 +1,29 @@
+---
+title: TrickFire Gantt
+world: software
+zone: tools
+role: Solo
+org: TrickFire Robotics
+status: shipped
+start: Nov 2026
+summary: A dependency-free schedule editor with WBS rollups and critical-path analysis, built for TrickFire's URC master schedule.
+tldr: As Chief Engineer I own TrickFire's integrated master schedule, and the spreadsheet wasn't cutting it. I built an editor where tasks link by WBS number, summary tasks roll up dates and progress, and the critical path is computed and drawn live. It exports the schedule page for our design review.
+tools: [JavaScript, SVG, Node test runner]
+tags: [project management, scheduling, critical path]
+links:
+  repo: https://github.com/R0mba-Na11avan/Trickfire_Gantt_Chart
+  demo: https://r0mba-na11avan.github.io/Trickfire_Gantt_Chart/
+hero:
+  video: /video/trickfire-gantt.webm
+  poster: /img/trickfire-gantt.webp
+order: 4
+---
+
+- **Dependencies:** link tasks by typing predecessor WBS numbers, with lag (`2.1+3`).
+- **Critical path:** a forward and backward pass computes float, and the zero-float chain is drawn in pink.
+- **Hierarchy:** indent and outdent build the work breakdown structure, and summaries roll up dates and % complete.
+- **Editing:** drag bars to move tasks and drag their ends to resize.
+- **Export:** a print-ready page for the PDR, plus PNG and SVG downloads.
+- **Sharing:** no server. Charts save locally and are shared as JSON files, and the team's master schedule is committed to the repo.
+
+It's plain ES modules with no build step, and the date math and critical-path code have unit tests.

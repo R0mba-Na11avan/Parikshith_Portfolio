@@ -1,28 +1,128 @@
 ---
-import { getCollection } from "astro:content";
+// Memory-map page: the software world laid out like a linker map. Projects are symbols at
+// addresses in sections (_start, .tools, .apps); the left gutter shows addresses, nm-style.
+import { getCollection, type CollectionEntry } from "astro:content";
 import Base from "../../layouts/Base.astro";
-import ProjectList from "../../components/ProjectList.astro";
+import VideoSlot from "../../components/VideoSlot.astro";
+import { url } from "../../lib/url";
 
-const items = (await getCollection("projects", (e) => e.data.world === "software")).sort(
-  (a, b) => Number(b.data.featured) - Number(a.data.featured) || a.data.order - b.data.order,
-);
-const addr = (i: number) => `0x${(0x00400000 + i * 0x1000).toString(16).padStart(8, "0")}`;
+type P = CollectionEntry<"projects">;
+const all = (await getCollection("projects", (e) => e.data.world === "software")).sort((a, b) => a.data.order - b.data.order);
+const start = all.find((e) => e.data.featured)!;
+const tools = all.filter((e) => e !== start && e.data.zone === "tools");
+const apps = all.filter((e) => e !== start && e.data.zone !== "tools");
+
+const slug = (e: P) => e.id.split("/").pop()!;
+const symbol = (e: P) => slug(e).replace(/-/g, "_");
+const hex = (n: number) => `0x${n.toString(16).padStart(8, "0")}`;
+const BASE_ADDR = 0x00400000, STEP = 0x1000;
+const sections = [
+  { name: ".text", note: "entry point", items: [start], base: BASE_ADDR },
+  { name: ".tools", note: "developer tools", items: tools, base: BASE_ADDR + 0x10000 },
+  { name: ".apps", note: "apps and products", items: apps, base: BASE_ADDR + 0x20000 },
+];
+const linkLabels = { repo: "code", demo: "live", store: "store", pdf: "pdf" } as const;
+
+// Faint hex-dump texture for the right margin: deterministic so every build matches.
+let seed = 0x5eed;
+const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+const dump = Array.from({ length: 90 }, (_, i) => {
+  const bytes = Array.from({ length: 8 }, () => Math.floor(rnd() * 256).toString(16).padStart(2, "0")).join(" ");
+  return `${hex(BASE_ADDR + i * 16).slice(2)}  ${bytes}`;
+}).join("\n");
 ---
 
-<Base title="Software" description="Software projects: developer tools, apps and products." world="software">
+<Base title="Software" description="Software projects: developer tools, apps and products, laid out as a memory map." world="software">
+  <pre class="dump" aria-hidden="true">{dump}</pre>
   <div class="wrap">
     <header class="head">
       <p class="label">Software</p>
       <h1 class="display">Tools and products</h1>
       <p class="lede">Mostly tools I wanted for my own engineering work, built well enough for other people to use.</p>
+      <pre class="ld" aria-label="Memory map summary"><span class="dim">$ ld -Map=software.map</span>
+{sections.map((s) => `${s.name.padEnd(8)} ${hex(s.base)}  ${String(s.items.length).padStart(2)} symbol${s.items.length === 1 ? " " : "s"}   ; ${s.note}\n`).join("")}</pre>
     </header>
-    <ProjectList items={items} prefix={addr} />
+
+    {
+      sections.map((s) => (
+        <section class="section" aria-labelledby={`sec-${s.name.slice(1)}`}>
+          <h2 id={`sec-${s.name.slice(1)}`} class="sec-head">
+            <span class="sec-name">{s.name}</span>
+            <span class="fill" aria-hidden="true" />
+            <span class="sec-addr">{hex(s.base)}</span>
+          </h2>
+          {s.items.map((e, i) => {
+            const p = e.data;
+            const href = url(`/software/${slug(e)}/`);
+            const links = Object.entries(p.links ?? {}).filter(([, v]) => v) as [keyof typeof linkLabels, string][];
+            const isStart = e === start;
+            return (
+              <article class:list={["sym", { start: isStart }]}>
+                <div class="addr" aria-hidden="true">
+                  <span>{hex(s.base + i * STEP)}</span>
+                  <span class="type">T</span>
+                </div>
+                <div class="block">
+                  <p class="symname">
+                    &lt;{isStart ? "_start" : symbol(e)}&gt;:{isStart && <span class="dim"> ; {symbol(e)}</span>}
+                  </p>
+                  <div class:list={["grid", { wide: isStart }]}>
+                    <div class="info">
+                      <h3>
+                        <a href={href}>{p.title}</a>
+                      </h3>
+                      <p class="role">
+                        {p.role}
+                        {p.org ? ` · ${p.org}` : ""} · {p.status}
+                      </p>
+                      <p class="sum">{isStart ? p.tldr : p.summary}</p>
+                      <p class="tools">{p.tools.join(" · ")}</p>
+                      <p class="links">
+                        <a href={href}>open</a>
+                        {links.map(([k, v]) => (
+                          <a href={v} rel="noopener">
+                            {linkLabels[k]} ↗
+                          </a>
+                        ))}
+                        {p.codeOnRequest && <span class="dim">code on request</span>}
+                      </p>
+                    </div>
+                    <VideoSlot video={p.hero?.video} poster={p.hero?.poster} alt={`${p.title} in use`} class="pane" />
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </section>
+      ))
+    }
+
+    <pre class="ld end" aria-hidden="true"><span class="dim">; end of map</span></pre>
   </div>
 </Base>
 
 <style>
+  .dump {
+    position: absolute;
+    top: 64px;
+    right: 0;
+    margin: 0;
+    padding: 24px var(--gutter);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.7;
+    color: var(--accent);
+    opacity: 0.07;
+    pointer-events: none;
+    user-select: none;
+    -webkit-mask-image: linear-gradient(to left, #000 30%, transparent);
+    mask-image: linear-gradient(to left, #000 30%, transparent);
+    overflow: hidden;
+    max-height: 100%;
+  }
   .head {
-    padding-block: clamp(48px, 8vw, 88px) 32px;
+    position: relative;
+    padding-block: clamp(48px, 8vw, 88px) 24px;
   }
   .head .label {
     color: var(--accent);
@@ -34,5 +134,174 @@ const addr = (i: number) => `0x${(0x00400000 + i * 0x1000).toString(16).padStart
   .lede {
     color: var(--muted);
     max-width: 56ch;
+  }
+  .ld {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    margin: 28px 0 0;
+    font-size: 0.8rem;
+    line-height: 1.8;
+    color: var(--fg);
+    white-space: pre;
+    overflow-x: auto;
+  }
+  .ld.end {
+    margin-top: 48px;
+  }
+  .dim {
+    color: var(--muted);
+  }
+
+  .section {
+    position: relative;
+    margin-top: 48px;
+  }
+  .sec-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin: 0 0 18px;
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 0.95rem;
+    color: var(--accent);
+  }
+  .fill {
+    flex: 1;
+    border-bottom: 1px dotted color-mix(in srgb, var(--accent) 45%, transparent);
+    transform: translateY(-4px);
+  }
+  .sec-addr {
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  .sym {
+    display: grid;
+    grid-template-columns: 128px minmax(0, 1fr);
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+  .addr {
+    display: flex;
+    justify-content: space-between;
+    padding-top: 16px;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+  .type {
+    color: var(--accent);
+  }
+  .block {
+    border: 1px solid var(--line);
+    border-left: 1px solid color-mix(in srgb, var(--accent) 50%, var(--line));
+    border-radius: 3px;
+    padding: 14px 18px 16px;
+    background: color-mix(in srgb, var(--bg-raised) 70%, transparent);
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .sym:hover .block,
+  .sym:focus-within .block {
+    border-color: var(--accent);
+    background: var(--bg-raised);
+  }
+  .start .block {
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+    padding: 18px 22px 22px;
+  }
+  .symname {
+    margin: 0 0 10px;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--accent);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+    gap: 22px;
+    align-items: start;
+  }
+  .grid.wide {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  }
+  .grid:not(:has(.pane)) {
+    grid-template-columns: minmax(0, 64ch);
+  }
+  .info h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-size: 0.95rem;
+  }
+  .start .info h3 {
+    font-size: 1.25rem;
+  }
+  .info h3 a {
+    color: var(--fg-strong);
+    text-decoration: none;
+  }
+  .info h3 a:hover {
+    color: var(--accent);
+  }
+  .role {
+    margin: 6px 0 8px;
+    font-size: 0.8rem;
+    color: var(--accent);
+  }
+  .sum {
+    margin: 0 0 10px;
+    font-size: 0.9rem;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+  .start .sum {
+    color: var(--fg);
+  }
+  .tools {
+    margin: 0 0 10px;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+  }
+  .links a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .links a:hover {
+    text-decoration: underline;
+  }
+
+  @media (max-width: 760px) {
+    .sym {
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+    .addr {
+      padding-top: 0;
+      justify-content: flex-start;
+      gap: 12px;
+    }
+    .grid,
+    .grid.wide {
+      grid-template-columns: 1fr;
+    }
+    .grid :global(.pane) {
+      order: -1;
+    }
+    .dump {
+      display: none;
+    }
   }
 </style>

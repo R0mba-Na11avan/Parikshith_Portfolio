@@ -34,6 +34,8 @@ const projects = defineCollection({
           // Asset slots (paths under public/): a GLB 3D model and a still poster for cards.
           model: z.string().startsWith("/models/").optional(),
           poster: z.string().startsWith("/").optional(),
+          // Looping screen capture (muted WebM/MP4) for software projects.
+          video: z.string().startsWith("/video/").optional(),
           alt: z.string().optional(),
           caption: z.string().optional(),
         })

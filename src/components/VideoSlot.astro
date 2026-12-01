@@ -1,0 +1,72 @@
+---
+// Software media slot: a muted looping screen capture (public/video/<slug>.webm) that plays only
+// while on screen; falls back to the poster image, then to a dev-only placeholder, then nothing.
+import { hasPublicFile, isDev } from "../lib/assets";
+import { url } from "../lib/url";
+
+interface Props {
+  video?: string;
+  poster?: string;
+  alt: string;
+  class?: string;
+}
+const { video, poster, alt, class: cls } = Astro.props;
+const hasVideo = Boolean(video && hasPublicFile(video));
+const hasPoster = Boolean(poster && hasPublicFile(poster));
+const placeholder = !hasVideo && !hasPoster && isDev && Boolean(video || poster);
+---
+
+{
+  hasVideo ? (
+    <video class:list={["media", cls]} data-loop src={url(video!)} poster={hasPoster ? url(poster!) : undefined} muted loop playsinline preload="none" aria-label={alt} />
+  ) : hasPoster ? (
+    <img class:list={["media", cls]} src={url(poster!)} alt={alt} loading="lazy" />
+  ) : placeholder ? (
+    <div class:list={["media", "slot", cls]} aria-hidden="true">
+      <span>
+        Placeholder · drop public{video ?? poster}
+        {video && poster && <br />}
+        {video && poster && `or public${poster}`}
+      </span>
+    </div>
+  ) : null
+}
+
+<script>
+  // Play loops only while visible, and never for reduced-motion visitors (they get the poster).
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      const v = e.target as HTMLVideoElement;
+      if (e.isIntersecting && !reduced) v.play().catch(() => {});
+      else v.pause();
+    }
+  });
+  for (const v of document.querySelectorAll<HTMLVideoElement>("video[data-loop]")) {
+    if (reduced) v.controls = true;
+    io.observe(v);
+  }
+</script>
+
+<style>
+  .media {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background: var(--bg-raised);
+  }
+  .slot {
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    border-style: dashed;
+    border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--accent);
+    text-align: center;
+  }
+</style>

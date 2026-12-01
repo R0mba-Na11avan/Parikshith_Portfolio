@@ -5,6 +5,7 @@ import { Image } from "astro:assets";
 import Base from "../../layouts/Base.astro";
 import ProjectMeta from "../../components/ProjectMeta.astro";
 import ModelViewer from "../../components/ModelViewer.astro";
+import VideoSlot from "../../components/VideoSlot.astro";
 import { worlds } from "../../data/site";
 
 export async function getStaticPaths() {
@@ -35,6 +36,8 @@ const w = worlds[p.world];
     </header>
 
     {p.hero?.model && <div class="hero"><ModelViewer src={p.hero.model} alt={p.hero.alt ?? p.title} /></div>}
+
+    {(p.hero?.video || (p.world === "software" && p.hero?.poster)) && <div class="hero"><VideoSlot video={p.hero.video} poster={p.hero.poster} alt={p.hero.alt ?? `${p.title} in use`} /></div>}
 
     {
       p.hero?.image && (

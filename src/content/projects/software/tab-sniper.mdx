@@ -1,0 +1,28 @@
+---
+title: Tab Sniper
+world: software
+zone: apps
+role: Co-developer
+org: UWB Hacks
+status: shipped
+start: May 2025
+summary: A Chrome extension that stops doomscrolling by making distracting sites slower to reach than the urge lasts. Published on the Chrome Web Store.
+tldr: Friction, not a prison. Bans are easy on and easy off. Watched sites cut you off when a quick check turns into a scroll hole. Super-bans take a random challenge and a 12-hour cool-off to remove. A window-shaped mascot judges you throughout. Co-developed with two teammates and published on the Chrome Web Store.
+tools: [JavaScript, Chrome Manifest V3]
+tags: [browser extension, product, digital wellbeing]
+links:
+  store: https://chromewebstore.google.com/detail/tab-sniper/ehdaobjgkeigecnmmdokmbkgkclnlgop
+hero:
+  video: /video/tab-sniper.webm
+  poster: /img/tab-sniper.webp
+order: 1
+---
+
+import V from "../../../components/V.astro";
+
+- **Watched sites:** detects a doomscroll by three signals: time in one visit, time on Shorts, Reels or feeds in a row, and the count of short videos in a row. After a warning at 80%, it cuts you off with a cooldown that doubles each time that day.
+- **Super bans:** pausing means a 3-minute wait on a page you can't leave. Removing one takes a random challenge (typing, a cannon game, mental math or memory), a 12-hour cool-off and a final confirm.
+- **Focus timer, stats and the mascot:** a focus timer forces bans on, a 30-day stats view shows your pattern, and the mascot sleeps, gets smug, peeks up to warn you, and gets offended when thrown.
+- **Fully local:** no server, no account, no analytics.
+
+<V>My part: what you built yourself, e.g. the watched-site detection, the challenges, the mascot, the store release.</V>

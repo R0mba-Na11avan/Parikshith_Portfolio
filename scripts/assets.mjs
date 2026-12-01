@@ -23,7 +23,7 @@ const walk = (dir, out = []) => {
 };
 for (const f of walk(join(root, "src/content/projects"))) {
   const fm = readFileSync(f, "utf8").split(/^---$/m)[1] ?? "";
-  for (const m of fm.matchAll(/^\s+(model|poster):\s*(\S+)/gm)) {
+  for (const m of fm.matchAll(/^\s+(model|poster|video):\s*(\S+)/gm)) {
     slots.push({ path: m[2], why: `${m[1]} for ${relative(root, f).replace(/\\/g, "/")}` });
   }
 }

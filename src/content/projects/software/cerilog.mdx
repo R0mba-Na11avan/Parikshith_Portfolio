@@ -1,0 +1,36 @@
+---
+title: Cerilog
+world: software
+zone: tools
+role: Solo
+status: shipped
+start: May 2026
+summary: A C-flavored hardware description language that transpiles to readable SystemVerilog or Verilog-2005.
+tldr: Verilog's syntax gets in the way of the logic. Cerilog keeps the hardware semantics but writes like C, with braces, ports in the module header, one logic type and one always keyword. It transpiles to plain SystemVerilog or Verilog-2005 that drops straight into Quartus, Vivado, Verilator or Icarus. It ships on PyPI with a VS Code extension.
+tools: [Python, Lark, SystemVerilog, Verilog, VS Code extension]
+tags: [compilers, HDL, developer tools]
+links:
+  repo: https://github.com/R0mba-Na11avan/Cerilog
+hero:
+  video: /video/cerilog.webm
+  poster: /img/cerilog.webp
+order: 2
+---
+
+```c
+module Counter(input logic clk, input logic rst, output logic[7:0] count) {
+    always(posedge clk) {
+        if (rst) count <= 0;
+        else     count <= count + 1;
+    }
+}
+```
+
+`cerilog counter.cel -o counter.sv` emits an `always_ff` block with `begin`/`end`. Targeting `.v` works out `wire` versus `reg` for you.
+
+- **Compiler:** a Lark-based parser with errors and warnings reported as `file:line:col`, the source line and a caret.
+- **Generated code:** source-line comments in the output map tool errors back to the `.cel` file.
+- **Language:** C-style stacked `case` labels, `for` loops that become generate loops at module level, memories, parameters, and multiple modules per file.
+- **Editor support:** a VS Code extension with highlighting, errors on save, a compile button and a target picker.
+
+Install it with `pip install cerilog`. The language spec and full docs are in the [repository](https://github.com/R0mba-Na11avan/Cerilog).
