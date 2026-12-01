@@ -131,6 +131,12 @@ export async function mountViewer(el: HTMLElement) {
 }
 
 export function mountViewers() {
+  // While a world reveal is playing (e.g. the hardware laser cut), loading three.js, decoding the
+  // model and compiling shaders would steal frames from it. Start right after it finishes.
+  if (document.documentElement.hasAttribute("data-revealing")) {
+    document.addEventListener("reveal:done", mountViewers, { once: true });
+    return;
+  }
   const io = new IntersectionObserver(
     (entries) => {
       for (const e of entries) {

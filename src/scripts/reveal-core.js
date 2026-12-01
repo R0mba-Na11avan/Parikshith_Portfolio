@@ -282,13 +282,27 @@
   // ---------------------------------------------------------------------------------------------
   // Hardware: the blank soldermask sheet the shatter leaves behind
   // ---------------------------------------------------------------------------------------------
+  // The dotted grid is ~10k tiny squares at 1080p: draw it once to an off-screen canvas and copy
+  // that each frame, instead of repainting every dot 60 times a second.
+  var sheetCache = null;
   R.sheet = function (ctx, W, H, gridA) {
-    ctx.fillStyle = BG.hardware;
-    ctx.fillRect(0, 0, W, H);
-    if (gridA > 0) {
-      ctx.fillStyle = "rgba(255,255,255," + (0.05 * gridA).toFixed(3) + ")";
-      for (var y = 7; y < H; y += 14) for (var x = 7; x < W; x += 14) ctx.fillRect(x, y, 1.2, 1.2);
+    var sc = ctx.getTransform ? ctx.getTransform().a : 1;
+    var key = W + "x" + H + "@" + sc + ":" + gridA;
+    if (!sheetCache || sheetCache.key !== key) {
+      var c = document.createElement("canvas");
+      c.width = Math.round(W * sc);
+      c.height = Math.round(H * sc);
+      var x2 = c.getContext("2d");
+      x2.scale(sc, sc);
+      x2.fillStyle = BG.hardware;
+      x2.fillRect(0, 0, W, H);
+      if (gridA > 0) {
+        x2.fillStyle = "rgba(255,255,255," + (0.05 * gridA).toFixed(3) + ")";
+        for (var y = 7; y < H; y += 14) for (var x = 7; x < W; x += 14) x2.fillRect(x, y, 1.2, 1.2);
+      }
+      sheetCache = { key: key, canvas: c };
     }
+    ctx.drawImage(sheetCache.canvas, 0, 0, W, H);
   };
 
   // ---------------------------------------------------------------------------------------------
@@ -407,6 +421,16 @@
   R.runReveal = function (spec) {
     if (reduced || !document.body) return;
     var world = spec.world, fast = spec.mode === "skip";
+    var root = document.documentElement;
+    root.setAttribute("data-revealing", "");
+    var finished = false;
+    var finish = function () {
+      if (finished) return;
+      finished = true;
+      root.removeAttribute("data-revealing");
+      document.dispatchEvent(new Event("reveal:done"));
+    };
+    setTimeout(finish, 5000); // never hold the page's heavy work back for long
     var dur = fast ? 0.3 : DUR[world];
     var cv = document.createElement("canvas");
     cv.setAttribute("aria-hidden", "true");
@@ -609,6 +633,7 @@
       else {
         cv.remove();
         if (lens) lens.done();
+        finish();
       }
     }
     cover(0); // drawn before first paint: the page never flashes uncovered
