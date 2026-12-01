@@ -15,10 +15,11 @@ interface Props {
 }
 const { elev, active = true, fill = false } = Astro.props;
 
+// radius in Schwarzschild radii; period follows Kepler (inner = faster)
 const orbiters = [
-  { key: "hardware", angle: 335 },
-  { key: "software", angle: 205 },
-  { key: "research", angle: 270 },
+  { key: "research", angle: 270, r: 14 },
+  { key: "hardware", angle: 335, r: 16 },
+  { key: "software", angle: 205, r: 18 },
 ] as const;
 ---
 
@@ -33,8 +34,8 @@ const orbiters = [
   </a>
 
   {
-    orbiters.map(({ key, angle }) => (
-      <a class="world" href={worlds[key].href} data-angle={angle} style={`--c:${worlds[key].color}`}>
+    orbiters.map(({ key, angle, r }) => (
+      <a class="world" href={worlds[key].href} data-angle={angle} data-r={r} style={`--c:${worlds[key].color}`}>
         <span class="star" aria-hidden="true" />
         <span class="name">{worlds[key].label}</span>
       </a>

@@ -44,6 +44,8 @@ uniform float uRoll;
 uniform sampler2D uDisk;
 uniform float uGain;
 uniform float uSpin;    // rigid rotation for the static (low) tier
+uniform sampler2D uSky; // the page's starfield canvas, uploaded each frame
+uniform float uHasSky;
 out vec4 outColor;
 
 const float RIN = 2.6;
@@ -136,17 +138,45 @@ void main() {
   if (any(isnan(col)) || any(isinf(col))) col = vec3(0.0);
   col = vec3(1.0) - exp(-max(col, 0.0) * 1.35);
   col = pow(col, vec3(0.92));
-  // Captured rays are the shadow: opaque black that hides the sky. Escaped rays carry only the
-  // disk/jet light (premultiplied), so the sky canvas behind shows through.
-  float a = escaped ? clamp(max(col.r, max(col.g, col.b)) * 1.2 + (1.0 - trans) * 0.9, 0.0, 1.0) : 1.0;
+  if (!escaped) {
+    outColor = vec4(col, 1.0); // the shadow: opaque, hides the sky behind it
+    return;
+  }
+  float a = clamp(max(col.r, max(col.g, col.b)) * 1.2 + (1.0 - trans) * 0.9, 0.0, 1.0);
+
+  // Gravitational lensing of the background: where would this bent ray have landed on screen
+  // without the hole? Sample the sky there. Far from the hole the shift is under a pixel, so the
+  // page's own sky canvas shows through unchanged; near it, the bent sky covers it.
+  if (uHasSky > 0.5) {
+    vec3 d = normalize(vel);
+    float zf = max(dot(d, fwd), 0.05);
+    float vx = dot(d, right) / zf, vy = dot(d, up) / zf;
+    vec2 sn = vec2((cr * vx + sr * vy) / uTan.x, (-sr * vx + cr * vy) / uTan.y);
+    vec2 luv = sn * 0.5 + 0.5;
+    luv = 1.0 - abs(1.0 - mod(luv, 2.0)); // mirror rays bent past the screen edge
+    vec2 suv = gl_FragCoord.xy / uRes;
+    float shift = length((luv - suv) * uRes);
+    float lens = smoothstep(0.35, 1.5, shift);
+    vec4 sky = texture(uSky, luv);
+    col += sky.rgb * trans * lens;
+    a = a + (1.0 - a) * lens;
+  }
   outColor = vec4(col, a);
 }`;
 
 export const DEFAULT_ELEV_DEG = 8.5;
-const DIST = 30;
+// Telephoto camera: far away with a narrow field of view, so the black hole keeps its size on
+// screen but perspective flattens, and the tilted world orbits stay on screen as tidy ellipses.
+const DIST = 80;
+const ZOOM = 30 / DIST;
 const ROLL = 0.13;
+// World orbits are tilted out of the disk plane so their far side passes over the hole, never
+// behind it. Each world has its own radius; periods follow Kepler's third law (T ∝ r^1.5), scaled
+// way down from the real (relativistic) speeds so the stars stay easy to click.
 const ORBIT_R = 17;
-const ORBIT_PERIOD = 90; // seconds per lap for the world stars
+const ORBIT_INC = 0.45; // ~26°
+const ORBIT_PERIOD = 70; // seconds per lap at ORBIT_R
+const orbitPos = (r: number, a: number): V3 => [r * Math.cos(a), r * Math.sin(a) * Math.sin(ORBIT_INC), r * Math.sin(a) * Math.cos(ORBIT_INC)];
 const RIN = 2.6, ROUT = 13;
 const T0 = 14;
 // Streak brightness written into the 8-bit disk texture; small enough that the dense inner disk
@@ -170,7 +200,7 @@ const norm = (a: V3): V3 => {
 
 function camera(aspect: number, elev: number, yaw: number) {
   const cam: V3 = [DIST * Math.cos(elev) * Math.sin(yaw), DIST * Math.sin(elev), -DIST * Math.cos(elev) * Math.cos(yaw)];
-  const tx = Math.max(0.8, 0.44 * aspect);
+  const tx = Math.max(0.8, 0.44 * aspect) * ZOOM;
   return { cam, tan: [tx, tx / aspect] as [number, number] };
 }
 
@@ -239,6 +269,7 @@ export function mountBlackHole(root: HTMLElement): BlackHoleControl | null {
   const trailCanvas = root.querySelector<HTMLCanvasElement>("canvas.trails");
   const trail = trailCanvas?.getContext("2d") ?? null;
   const hole = root.querySelector<HTMLElement>(".hole")!;
+  const skyCanvas = root.closest(".stage")?.querySelector<HTMLCanvasElement>("canvas.sky") ?? null;
   const orbiters = [...root.querySelectorAll<HTMLElement>(".world")];
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -274,27 +305,28 @@ export function mountBlackHole(root: HTMLElement): BlackHoleControl | null {
     }
     for (const el of orbiters) {
       const base = (Number(el.dataset.angle) * Math.PI) / 180;
-      const a = base + (orbitClock / ORBIT_PERIOD) * Math.PI * 2;
-      const p = project([ORBIT_R * Math.cos(a), 0, ORBIT_R * Math.sin(a)], aspect, e, yaw);
+      const r = Number(el.dataset.r ?? ORBIT_R);
+      const period = ORBIT_PERIOD * Math.pow(r / ORBIT_R, 1.5);
+      const a = base + (orbitClock / period) * Math.PI * 2;
+      const p = project(orbitPos(r, a), aspect, e, yaw);
       el.style.setProperty("--x", `${(p.x * 100).toFixed(3)}%`);
       el.style.setProperty("--y", `${(p.y * 100).toFixed(3)}%`);
-      // Far side of the orbit, near the middle of the screen: it's behind the disk, so dim it.
+      // Slightly dimmer on the far side for depth; never hidden.
       const far = Math.max(0, Math.sin(a));
-      const central = Math.max(0, 1 - Math.abs(p.x - 0.5) / 0.28);
-      el.style.setProperty("--behind", (far * central).toFixed(3));
+      el.style.setProperty("--behind", (far * 0.5).toFixed(3));
       if (trail) {
         const color = getComputedStyle(el).getPropertyValue("--c").trim() || "#fff";
         const steps = 36;
         let prev: { x: number; y: number } | null = null;
         for (let k = 0; k <= steps; k++) {
           const ak = a - (k / steps) * 0.55; // trail spans ~31° behind the star
-          const q = project([ORBIT_R * Math.cos(ak), 0, ORBIT_R * Math.sin(ak)], aspect, e, yaw);
+          const q = project(orbitPos(r, ak), aspect, e, yaw);
           if (prev) {
             trail.beginPath();
             trail.moveTo(prev.x * w, prev.y * h);
             trail.lineTo(q.x * w, q.y * h);
             trail.strokeStyle = color;
-            trail.globalAlpha = 0.45 * (1 - k / steps) * (1 - 0.7 * far * central);
+            trail.globalAlpha = 0.45 * (1 - k / steps) * (1 - 0.4 * far);
             trail.lineWidth = 1.4;
             trail.stroke();
           }
@@ -358,7 +390,16 @@ export function mountBlackHole(root: HTMLElement): BlackHoleControl | null {
     disk: gl.getUniformLocation(rayProg, "uDisk"),
     gain: gl.getUniformLocation(rayProg, "uGain"),
     spin: gl.getUniformLocation(rayProg, "uSpin"),
+    sky: gl.getUniformLocation(rayProg, "uSky"),
+    hasSky: gl.getUniformLocation(rayProg, "uHasSky"),
   };
+  const skyTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, skyTex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   const part = {
     time: gl.getUniformLocation(partProg, "uTime"),
     rout: gl.getUniformLocation(partProg, "uROut"),
@@ -454,6 +495,18 @@ export function mountBlackHole(root: HTMLElement): BlackHoleControl | null {
     gl.uniform1f(ray.roll, ROLL);
     gl.uniform1f(ray.gain, gainFor());
     gl.uniform1f(ray.spin, TIERS[tierIdx].live ? 0 : -(t - T0) * 0.05);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, skyTex);
+    if (skyCanvas && skyCanvas.width > 1) {
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, skyCanvas);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    }
+    gl.uniform1i(ray.sky, 1);
+    gl.uniform1f(ray.hasSky, skyCanvas ? 1 : 0);
+    gl.activeTexture(gl.TEXTURE0);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

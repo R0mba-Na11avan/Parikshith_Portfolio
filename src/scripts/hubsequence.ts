@@ -14,6 +14,11 @@ const START_ELEV = 1.5;
 const END_ELEV = 8.5;
 const SEEN_KEY = "hub-seen";
 const CHAPTERS = [0, 0.3, 0.48, 0.64, 0.8, 1];
+// Small nudges away from the chapter you're resting on snap back to it; only a deliberate scroll
+// past this distance moves on. The finished orbit is extra sticky, and nudges there don't even
+// start un-tilting the black hole (a dead zone).
+const STICK = 0.035;
+const END_STICK = 0.08;
 const N_STARS = 42;
 const K_MIN = 2; // down to the base harmonic (center + one circle): the stars ride a plain ellipse, then collapse
 
@@ -264,6 +269,7 @@ export function mountHub(section: HTMLElement) {
   let dir = 1;
   let lastUserScroll = 0, lastY = scrollY;
   let auto: { from: number; to: number; t0: number; dur: number } | null = null;
+  let anchor = CHAPTERS.reduce((b, c) => (Math.abs(c - shown) < Math.abs(b - shown) ? c : b), 0);
   let programmatic = false;
 
   const stopAuto = () => (auto = null);
@@ -295,11 +301,14 @@ export function mountHub(section: HTMLElement) {
     prevNow = now;
     if (!visible || document.hidden) return;
 
-    // Autoplay to the next chapter once the visitor pauses mid-chapter.
+    // Once the visitor pauses mid-chapter: a small nudge snaps back to the chapter they were
+    // resting on; a deliberate scroll auto-plays on to the next chapter in that direction.
     const p = target();
-    if (!auto && now - lastUserScroll > 170 && p > 0.001 && p < 0.999) {
-      const atChapter = CHAPTERS.some((c) => Math.abs(c - p) < 0.004);
-      const to = atChapter ? undefined : nextChapter(p, dir);
+    const resting = CHAPTERS.find((c) => Math.abs(c - p) < 0.004);
+    if (resting !== undefined && !auto && now - lastUserScroll > 170) anchor = resting;
+    if (!auto && now - lastUserScroll > 170 && p > 0.001 && p < 0.999 && resting === undefined) {
+      const stick = anchor === 1 ? END_STICK : STICK;
+      const to = Math.abs(p - anchor) < stick ? anchor : nextChapter(p, dir);
       if (to !== undefined) {
         const dur = clamp((Math.abs(to - p) / 0.18) * 1100, 380, 1600);
         auto = { from: scrollY, to: scrollFor(to), t0: now, dur };
@@ -318,8 +327,11 @@ export function mountHub(section: HTMLElement) {
       }
     }
 
-    // Glide the displayed progress toward the scroll target (critically damped feel).
-    shown += (target() - shown) * (1 - Math.exp(-dt * 9));
+    // Glide the displayed progress toward the scroll target (critically damped feel). Resting on
+    // the finished orbit, small upward scrolls inside the dead zone don't change the picture.
+    let goal = target();
+    if (anchor === 1 && goal > 1 - END_STICK) goal = 1;
+    shown += (goal - shown) * (1 - Math.exp(-dt * 9));
     render(shown, now);
   };
 
@@ -333,6 +345,7 @@ export function mountHub(section: HTMLElement) {
     auto = null;
     scrollTo({ top: scrollFor(1), behavior: "auto" });
     shown = 1;
+    anchor = 1;
   });
 
   // Repeat visits in the same session land on the finished orbit.
@@ -343,6 +356,7 @@ export function mountHub(section: HTMLElement) {
   if (seen && scrollY === 0 && !location.hash) {
     scrollTo({ top: scrollFor(1), behavior: "auto" });
     shown = 1;
+    anchor = 1;
   }
   addEventListener(
     "scroll",
