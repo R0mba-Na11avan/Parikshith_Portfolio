@@ -50,7 +50,7 @@ Every transition follows the same shape: the star pulls to the center, a unique 
 
 - Astro 6 + MDX content collections. CV data lives in `src/data/cv.yaml`. KaTeX for math.
 - Later: React Three Fiber (3D models, black hole), GSAP ScrollTrigger.
-- GitHub Pages, repo `R0mba-Na11avan.github.io`. Custom domain later.
+- GitHub Pages, repo `Parikshith_Portfolio`, served at `/Parikshith_Portfolio/` (Astro `base`). Every internal link goes through `url()` in `src/lib/url.ts`; a custom domain later only changes `base` and `site`.
 - Open Graph tags + sitemap. Analytics withheld until the owner decides.
 - `pnpm hero:photo` script (Phase 3): background cutout + Fourier contour.
 
@@ -65,7 +65,7 @@ Every transition follows the same shape: the star pulls to the center, a unique 
 
 1. Research, CV, minimal hub, CAN board + rover detail pages, OG images, simple /hardware and /software lists.
 2. Hardware board page, Software memory map, 3D viewer, video heroes, remaining projects.
-3. Cinematics, docked console.
+3. Cinematics, docked console. Known issue: the black hole's thin secondary (lensed) disk ring aliases into dashes; use a low-detail disk texture for crossings after the first.
 
 ## Process
 
