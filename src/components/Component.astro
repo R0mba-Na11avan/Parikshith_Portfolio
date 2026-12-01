@@ -1,9 +1,11 @@
 ---
 // A project drawn as a component footprint on the hardware board: silkscreen outline, pin-1 dot,
 // copper pads along both edges, reference designator above. Its stub trace lights when in view.
+// Media column: live 3D model if its slot is filled, else the poster image, else nothing.
 import type { CollectionEntry } from "astro:content";
 import { hasPublicFile } from "../lib/assets";
 import { url } from "../lib/url";
+import ModelViewer from "./ModelViewer.astro";
 
 interface Props {
   e: CollectionEntry<"projects">;
@@ -12,27 +14,29 @@ interface Props {
 const { e, refdes } = Astro.props;
 const p = e.data;
 const href = url(`/hardware/${e.id.split("/").pop()}/`);
-const poster = p.hero?.poster && hasPublicFile(p.hero.poster) ? p.hero.poster : undefined;
+const model = p.hero?.model && hasPublicFile(p.hero.model) ? p.hero.model : undefined;
+const poster = !model && p.hero?.poster && hasPublicFile(p.hero.poster) ? p.hero.poster : undefined;
+const hasMedia = Boolean(model || poster);
 ---
 
-<a class="comp" href={href} data-trace>
+<article class="comp" data-trace>
   <span class="refdes">{refdes}</span>
-  <span class="body">
+  <div class:list={["body", { media: hasMedia }]}>
     <span class="pin1" aria-hidden="true"></span>
-    {poster ? <img class="thumb" src={url(poster)} alt="" loading="lazy" /> : <span class="thumb empty" aria-hidden="true" />}
-    <span class="title">{p.title}</span>
-    <span class="role">{p.role}{p.org ? ` · ${p.org}` : ""}</span>
-    <span class="sum">{p.summary}</span>
-    <span class="open">Open →</span>
-  </span>
-</a>
+    <div class="info">
+      <h3 class="title"><a href={href}>{p.title}</a></h3>
+      <span class="role">{p.role}{p.org ? ` · ${p.org}` : ""}</span>
+      <p class="sum">{p.summary}</p>
+      <a class="open" href={href} aria-hidden="true" tabindex="-1">Open →</a>
+    </div>
+    {model && <ModelViewer src={model} alt={p.hero?.alt ?? p.title} class="pane" />}
+    {poster && <img class="pane poster" src={url(poster)} alt={p.hero?.alt ?? ""} loading="lazy" />}
+  </div>
+</article>
 
 <style>
   .comp {
     position: relative;
-    display: block;
-    text-decoration: none;
-    color: var(--fg);
   }
   .refdes {
     display: block;
@@ -46,12 +50,16 @@ const poster = p.hero?.poster && hasPublicFile(p.hero.poster) ? p.hero.poster : 
   .body {
     position: relative;
     display: grid;
-    gap: 6px;
-    padding: 16px 18px 16px;
+    gap: 22px;
+    align-items: center;
+    padding: 18px 20px;
     border: 1.5px solid color-mix(in srgb, var(--silk, #e9e4d6) 75%, transparent);
     border-radius: 3px;
     background: rgb(0 0 0 / 0.35);
     transition: border-color 0.2s, background 0.2s;
+  }
+  .body.media {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
   }
   /* copper pads down both sides */
   .body::before,
@@ -79,47 +87,68 @@ const poster = p.hero?.poster && hasPublicFile(p.hero.poster) ? p.hero.poster : 
     border-radius: 50%;
     background: var(--silk, #e9e4d6);
   }
-  .thumb {
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
-    border-radius: 2px;
-    margin-bottom: 6px;
-  }
-  .thumb.empty {
-    display: none;
+  .info {
+    display: grid;
+    gap: 6px;
+    align-content: start;
   }
   .title {
+    margin: 6px 0 0;
     font-family: var(--font-display);
+    font-weight: 400;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     font-size: 0.86rem;
+    line-height: 1.35;
+  }
+  .title a {
     color: var(--fg-strong);
-    margin-top: 6px;
+    text-decoration: none;
   }
   .role {
     font-size: 0.78rem;
     color: var(--accent);
   }
   .sum {
+    margin: 0;
     font-size: 0.88rem;
     color: var(--muted);
     line-height: 1.5;
   }
   .open {
+    justify-self: start;
     font-family: var(--font-label);
     font-size: 0.72rem;
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--muted);
+    text-decoration: none;
     margin-top: 4px;
   }
+  .pane {
+    border-radius: 2px;
+  }
+  .poster {
+    width: 100%;
+    max-height: 340px;
+    object-fit: contain;
+    object-position: center;
+  }
   .comp:hover .body,
-  .comp:focus-visible .body {
+  .comp:focus-within .body {
     border-color: var(--ember);
     background: color-mix(in srgb, var(--ember) 7%, rgb(0 0 0 / 0.35));
   }
-  .comp:hover .open {
+  .comp:hover .open,
+  .title a:hover {
     color: var(--ember);
+  }
+  @media (max-width: 760px) {
+    .body.media {
+      grid-template-columns: 1fr;
+    }
+    .pane {
+      order: -1;
+    }
   }
 </style>
