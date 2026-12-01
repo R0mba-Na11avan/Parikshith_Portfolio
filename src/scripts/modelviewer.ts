@@ -130,13 +130,31 @@ export async function mountViewer(el: HTMLElement) {
   el.classList.add("ready");
 }
 
+// While a world reveal is playing (e.g. the hardware laser cut), loading three.js, decoding the
+// model and compiling shaders would steal frames from it. Wait until the page's data-revealing
+// flag clears (watched directly, so no event can be missed), and never longer than 2.5 s.
+function afterReveal(run: () => void) {
+  const root = document.documentElement;
+  if (!root.hasAttribute("data-revealing")) return run();
+  let done = false;
+  const go = () => {
+    if (done) return;
+    done = true;
+    mo.disconnect();
+    run();
+  };
+  const mo = new MutationObserver(() => {
+    if (!root.hasAttribute("data-revealing")) go();
+  });
+  mo.observe(root, { attributes: true, attributeFilter: ["data-revealing"] });
+  setTimeout(go, 2500);
+}
+
 export function mountViewers() {
-  // While a world reveal is playing (e.g. the hardware laser cut), loading three.js, decoding the
-  // model and compiling shaders would steal frames from it. Start right after it finishes.
-  if (document.documentElement.hasAttribute("data-revealing")) {
-    document.addEventListener("reveal:done", mountViewers, { once: true });
-    return;
-  }
+  afterReveal(startViewers);
+}
+
+function startViewers() {
   const io = new IntersectionObserver(
     (entries) => {
       for (const e of entries) {
