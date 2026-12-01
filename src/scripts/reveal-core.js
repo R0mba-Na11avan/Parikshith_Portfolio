@@ -555,24 +555,11 @@
         ctx.fill();
         ctx.filter = "none";
       } else {
-        // cv: darkness, then a wormhole mouth opens showing the lensed page; we fly through it
+        // cv: total darkness, then a wormhole mouth opens showing the lensed page; we fly through it
         var o = easeIn(seg(v, 0.18, 1)) * 0.7 + seg(v, 0.18, 1) * 0.3;
         var Rr = o * Math.hypot(W, H) * 0.62, cx = W / 2, cy = H / 2;
         if (lens) lens.set(Math.max(1, Rr));
-        // stars streaming outward around the mouth, bent away from it
-        var sr = rng(5);
-        ctx.globalCompositeOperation = "source-over";
-        for (var si = 0; si < 220; si++) {
-          var ang = sr() * Math.PI * 2, base0 = sr() * Math.hypot(W, H) * 0.7, bb = 0.3 + sr() * 0.7;
-          var rad = Rr + 6 + base0 * (1 - 0.5 * o) + o * 120;
-          var len = 2 + 40 * o * (1 - base0 / (Math.hypot(W, H) * 0.7));
-          ctx.strokeStyle = "rgba(255,255,255," + (bb * seg(v, 0.12, 0.3) * (1 - o * 0.7)).toFixed(3) + ")";
-          ctx.lineWidth = 1.1;
-          ctx.beginPath();
-          ctx.moveTo(cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad);
-          ctx.lineTo(cx + Math.cos(ang) * (rad + len), cy + Math.sin(ang) * (rad + len));
-          ctx.stroke();
-        }
+        // inside the hole there is nothing to see but the way out: no stars, just the mouth
         if (Rr > 0.5) {
           ctx.globalCompositeOperation = "destination-out";
           ctx.fillStyle = "#000";
