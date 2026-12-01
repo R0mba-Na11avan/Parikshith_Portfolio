@@ -2,7 +2,7 @@
 import { Image } from "astro:assets";
 import Base from "../layouts/Base.astro";
 import Starfield from "../components/Starfield.astro";
-import BlackHole from "../components/BlackHole.astro";
+import BlackHoleGL from "../components/BlackHoleGL.astro";
 import hero from "../assets/hero-source.jpg";
 import { site, worlds } from "../data/site";
 
@@ -33,9 +33,8 @@ const blurbs = {
   </section>
 
   <section id="orbit" class="orbit">
-    <Starfield seed={42} count={120} />
+    <BlackHoleGL />
     <div class="wrap">
-      <BlackHole />
       <ul class="cards">
         {
           (Object.keys(worlds) as (keyof typeof worlds)[]).map((key) => (
@@ -126,7 +125,7 @@ const blurbs = {
 
   .orbit {
     position: relative;
-    padding-block: clamp(48px, 8vw, 96px) 24px;
+    padding-block: 0 24px;
     overflow: hidden;
     isolation: isolate;
   }

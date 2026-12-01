@@ -1,0 +1,153 @@
+---
+// Ray-traced black hole (Schwarzschild light bending, monochrome streaked accretion disk, polar jet,
+// lensed starfield) with the three worlds orbiting it. The center links to /cv.
+// Rendering lives in ../scripts/blackhole.ts; this file is markup, overlay and fallback.
+import { worlds } from "../data/site";
+
+const orbiters = [
+  { key: "hardware", angle: 335 },
+  { key: "software", angle: 205 },
+  { key: "research", angle: 270 },
+] as const;
+---
+
+<div class="bh" data-bh>
+  <canvas aria-hidden="true"></canvas>
+  <canvas class="glow" aria-hidden="true"></canvas>
+  <div class="fallback" aria-hidden="true"></div>
+
+  <a class="hole" href="/cv/" aria-label="CV: the black hole at the center">
+    <span class="hole-label">CV</span>
+  </a>
+
+  {
+    orbiters.map(({ key, angle }) => (
+      <a class="world" href={worlds[key].href} data-angle={angle} style={`--c:${worlds[key].color}`}>
+        <span class="star" aria-hidden="true" />
+        <span class="name">{worlds[key].label}</span>
+      </a>
+    ))
+  }
+</div>
+
+<script>
+  import { mountBlackHole } from "../scripts/blackhole";
+  for (const el of document.querySelectorAll<HTMLElement>("[data-bh]")) mountBlackHole(el);
+</script>
+
+<style>
+  .bh {
+    position: relative;
+    width: 100%;
+    height: clamp(440px, 54vw, 780px);
+    background: #000;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+    mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+  }
+  .bh.ready canvas {
+    opacity: 1;
+  }
+  .bh canvas.glow {
+    mix-blend-mode: screen;
+    filter: blur(18px) brightness(1.5);
+  }
+  .bh.ready canvas.glow {
+    opacity: 0.85;
+  }
+  .fallback {
+    position: absolute;
+    inset: 0;
+    display: none;
+    background:
+      radial-gradient(circle at 50% 50%, #000 0 7%, transparent 7.4%),
+      radial-gradient(ellipse 42% 6% at 50% 52%, rgb(255 255 255 / 0.85), transparent 70%),
+      radial-gradient(circle at 50% 50%, rgb(255 255 255 / 0.5) 7.6%, transparent 13%);
+  }
+  .bh.nogl .fallback {
+    display: block;
+  }
+
+  .hole {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--hole, 120px);
+    height: var(--hole, 120px);
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    text-decoration: none;
+  }
+  .hole-label {
+    font-family: var(--font-display);
+    font-size: 0.7rem;
+    letter-spacing: 0.32em;
+    padding-left: 0.32em;
+    color: #fff;
+    opacity: 0.35;
+    transition: opacity 0.3s;
+  }
+  .hole:hover .hole-label,
+  .hole:focus-visible .hole-label {
+    opacity: 1;
+  }
+
+  .world {
+    position: absolute;
+    left: var(--x, 50%);
+    top: var(--y, 80%);
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 10px;
+    text-decoration: none;
+  }
+  .star {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow:
+      0 0 0 2px var(--c),
+      0 0 14px 4px var(--c),
+      0 0 40px 10px color-mix(in srgb, var(--c) 45%, transparent);
+    transition: transform 0.25s;
+  }
+  .name {
+    font-family: var(--font-display);
+    font-size: 0.66rem;
+    letter-spacing: 0.24em;
+    padding-left: 0.24em;
+    text-transform: uppercase;
+    color: #cfcfcf;
+    text-shadow: 0 0 12px #000, 0 0 4px #000;
+    transition: color 0.25s;
+  }
+  .world:hover .star,
+  .world:focus-visible .star {
+    transform: scale(1.5);
+  }
+  .world:hover .name,
+  .world:focus-visible .name {
+    color: var(--c);
+  }
+
+  @media (max-width: 640px) {
+    .bh {
+      height: clamp(480px, 128vw, 640px);
+    }
+  }
+</style>

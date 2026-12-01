@@ -25,36 +25,44 @@ let fig = 0;
 
 <Base title="Research" description="Research by Parikshith Venkataraghavan: spiking neural networks, ANN-to-SNN conversion of transformers, hardware neurons in Verilog, and power-flow modeling of EV charging." world="research">
   <article class="paper wrap">
+    <aside class="note ui">
+      <span class="note-tag">Portfolio page</span>
+      <span>This page is styled like a paper, but it's a collection of my projects. Each numbered section is a separate project with its own write-up.</span>
+    </aside>
+
     <header class="front">
-      <p class="kicker">Research overview · updated November 2026</p>
+      <p class="kicker">Research</p>
       <h1>Neural computation in silicon, and making it cheap</h1>
-      <p class="author">{site.name}</p>
-      <p class="affil">Department of Electrical Engineering, University of Washington Bothell</p>
+      <p class="author">{site.name} · UW Bothell · updated November 2026</p>
     </header>
 
     <section class="abstract" aria-labelledby="abs">
-      <h2 id="abs">Abstract</h2>
+      <h2 id="abs">Overview</h2>
       <p>
         I'm fascinated by what it takes to run a neural network, even a language model, directly in silicon, and by how much energy that can save. My recent
         work converts trained networks into spiking networks that compute with additions instead of multiplications, measures exactly what that costs in
         accuracy and energy, and builds the neuron circuits that would carry it out in hardware. Separately, I've modeled how electric-vehicle charging stresses
         power distribution feeders.
       </p>
-      <p class="keywords"><em>Keywords:</em> neuromorphic computing, spiking neural networks, ANN-to-SNN conversion, digital hardware, power systems.</p>
+      <p class="keywords"><em>Topics:</em> neuromorphic computing, spiking neural networks, ANN-to-SNN conversion, digital hardware, power systems.</p>
     </section>
 
     {
       projects.map((e, i) => {
         const f = figures[slug(e.id)];
         if (f) fig++;
+        const href = `/research/${slug(e.id)}/`;
         return (
           <section class="entry" aria-labelledby={`p-${i}`}>
+            <p class="proj ui">
+              <span>Project {i + 1}</span>
+              <span class:list={["chip", e.data.status]}>{e.data.status}</span>
+            </p>
             <h2 id={`p-${i}`}>
-              <span class="n">{i + 1}</span>
-              <a href={`/research/${slug(e.id)}/`}>{e.data.title}</a>
+              <a href={href}>{e.data.title}</a>
             </h2>
             <p class="byline">
-              {e.data.role}, {e.data.org} · {e.data.start} · <span class="status">{e.data.status}</span>
+              {e.data.role}, {e.data.org} · {e.data.start}
             </p>
             <p>{e.data.tldr}</p>
             {f && (
@@ -62,9 +70,11 @@ let fig = 0;
                 <f.C />
               </Figure>
             )}
-            <p class="more">
-              <a href={`/research/${slug(e.id)}/`}>Read the full write-up →</a>
-              {e.data.codeOnRequest && <span class="muted"> · code available on request</span>}
+            <p class="more ui">
+              <a class="btn" href={href}>
+                Open project →
+              </a>
+              {e.data.codeOnRequest && <span class="muted">Code available on request</span>}
             </p>
           </section>
         );
@@ -77,15 +87,41 @@ let fig = 0;
   .paper {
     max-width: 820px;
   }
+  .ui {
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+  }
+  .note {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+    margin: 32px auto 0;
+    max-width: 640px;
+    padding: 12px 16px;
+    border: 1px dashed var(--line);
+    border-radius: var(--radius);
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: var(--muted);
+    background: var(--bg-raised);
+  }
+  .note-tag {
+    flex: none;
+    font-family: var(--font-display);
+    font-size: 0.56rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
   .front {
     text-align: center;
-    padding-block: clamp(48px, 9vw, 96px) 24px;
+    padding-block: clamp(40px, 7vw, 72px) 24px;
   }
   .kicker {
-    font-size: 0.82rem;
-    letter-spacing: 0.08em;
-    font-variant: small-caps;
-    color: var(--muted);
+    font-family: var(--font-display);
+    font-size: 0.62rem;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--accent);
     margin: 0 0 1.4em;
   }
   h1 {
@@ -95,17 +131,13 @@ let fig = 0;
     max-width: 22ch;
   }
   .author {
-    font-size: 1.1rem;
-    margin: 0;
-  }
-  .affil {
-    font-style: italic;
     color: var(--muted);
-    font-size: 0.92rem;
+    font-size: 0.95rem;
+    margin: 0;
   }
   .abstract {
     max-width: 640px;
-    margin: 16px auto 40px;
+    margin: 16px auto 24px;
     font-size: 0.95rem;
     text-align: justify;
     hyphens: auto;
@@ -119,15 +151,34 @@ let fig = 0;
     font-size: 0.9rem;
   }
   .entry {
-    padding-top: 12px;
     max-width: var(--measure);
-    margin-inline: auto;
+    margin: 48px auto 0;
+    padding-top: 28px;
+    border-top: 1px solid var(--line);
+  }
+  .proj {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 0.6em;
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .chip {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 9px;
+    letter-spacing: 0.06em;
+  }
+  .chip.ongoing {
+    border-color: var(--accent);
+    color: var(--accent);
   }
   .entry h2 {
     font-size: 1.3rem;
-    display: flex;
-    gap: 0.75em;
-    margin-top: 2.4em;
+    margin: 0 0 0.3em;
   }
   .entry h2 a {
     text-decoration: none;
@@ -140,12 +191,24 @@ let fig = 0;
     color: var(--muted);
     font-size: 0.92rem;
   }
-  .status {
-    font-style: normal;
-    font-variant: small-caps;
+  .more {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    font-size: 0.85rem;
   }
-  .more a {
-    color: var(--accent);
+  .btn {
+    display: inline-block;
+    padding: 7px 16px;
+    border-radius: 999px;
+    background: var(--fg-strong);
+    color: var(--bg);
+    text-decoration: none;
+  }
+  .btn:hover {
+    background: var(--accent);
+    color: #fff;
   }
   .muted {
     color: var(--muted);
