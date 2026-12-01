@@ -4,13 +4,8 @@ import Base from "../layouts/Base.astro";
 import Starfield from "../components/Starfield.astro";
 import BlackHoleGL from "../components/BlackHoleGL.astro";
 import hero from "../assets/hero-source.jpg";
-import { site, worlds } from "../data/site";
+import { site } from "../data/site";
 
-const blurbs = {
-  hardware: "Boards, embedded systems and mechanical builds. Featured: an ESP32-S3 CAN bus interpreter for a Mars-analog rover.",
-  software: "Tools and products. Featured: Ohmen, an AI design-review copilot for KiCad.",
-  research: "Spiking neural networks, converting transformers to run on additions, and power-systems modeling.",
-} as const;
 ---
 
 <Base>
@@ -34,32 +29,6 @@ const blurbs = {
 
   <section id="orbit" class="orbit">
     <BlackHoleGL />
-    <div class="wrap">
-      <ul class="cards">
-        {
-          (Object.keys(worlds) as (keyof typeof worlds)[]).map((key) => (
-            <li style={`--c:${worlds[key].color}`}>
-              <a href={worlds[key].href}>
-                <span class="label name">
-                  <span class="dot" aria-hidden="true" />
-                  {worlds[key].label}
-                </span>
-                <span class="blurb">{blurbs[key]}</span>
-              </a>
-            </li>
-          ))
-        }
-        <li style="--c:#fff">
-          <a href="/cv/">
-            <span class="label name">
-              <span class="dot" aria-hidden="true" />
-              CV
-            </span>
-            <span class="blurb">Education, research positions, leadership and skills. The black hole at the center.</span>
-          </a>
-        </li>
-      </ul>
-    </div>
   </section>
 </Base>
 
@@ -129,50 +98,6 @@ const blurbs = {
     overflow: hidden;
     isolation: isolate;
   }
-  .cards {
-    list-style: none;
-    padding: 0;
-    margin: clamp(24px, 4vw, 48px) 0 0;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-    position: relative;
-  }
-  .cards a {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    height: 100%;
-    padding: 18px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: rgb(0 0 0 / 0.6);
-    text-decoration: none;
-    transition: border-color 0.2s, transform 0.2s;
-  }
-  .cards a:hover {
-    border-color: var(--c);
-    transform: translateY(-2px);
-    color: inherit;
-  }
-  .name {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--fg-strong);
-  }
-  .dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--c);
-    box-shadow: 0 0 8px var(--c);
-  }
-  .blurb {
-    color: var(--muted);
-    font-size: 0.88rem;
-    line-height: 1.5;
-  }
 
   @media (max-width: 860px) {
     .hero-grid {
@@ -182,14 +107,6 @@ const blurbs = {
     .photo {
       max-width: 360px;
       margin-inline: auto;
-    }
-    .cards {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-  @media (max-width: 480px) {
-    .cards {
-      grid-template-columns: 1fr;
     }
   }
 </style>

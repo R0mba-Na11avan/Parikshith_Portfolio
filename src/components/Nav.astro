@@ -17,6 +17,7 @@ const path = Astro.url.pathname;
     <nav aria-label="Primary">
       <ul>
         {
+          path !== "/" &&
           (Object.keys(worlds) as World[]).map((key) => (
             <li>
               <a
