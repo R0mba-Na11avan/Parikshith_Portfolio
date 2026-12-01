@@ -156,6 +156,36 @@
     var k = (0.4 * H) / 56; // the apple is ~40% of the screen tall
     return { k: k, ax: W / 2, ay0: H * 0.42, ay1: H * 0.52, groundY: H * 0.52 + 26 * k, fallWorld: 2.4 * H };
   }
+  // The ripple is real water-wave physics, not a drawn curve: the Cauchy–Poisson splash. The
+  // impact leaves a smooth crater; every wavelength k then travels with the capillary-gravity
+  // dispersion relation ω² = g·k + s·k³ (gravity for long waves, surface tension for short), so
+  // the crater collapses, rebounds and spreads into a ripple train with fine ripples racing ahead
+  // of the swells. Summing the modes directly is exact, smooth (no kink) and deterministic.
+  // Units: x in screen widths, t in seconds.
+  var RIP = { g: 55, s: 0.0007, sigma: 0.022, nu: 1.2e-5, dk: Math.PI / 2, kmax: 300, pts: 360 };
+  var ripModes = (function () {
+    var m = [];
+    // k = 0 (the crater's average) is left out so the surface settles back onto the ground line
+    for (var k = RIP.dk; k <= RIP.kmax; k += RIP.dk) {
+      var a = (RIP.dk / Math.PI) * Math.exp(-0.5 * k * k * RIP.sigma * RIP.sigma);
+      m.push({ k: k, a: a, w: Math.sqrt(RIP.g * k + RIP.s * k * k * k) });
+    }
+    return m;
+  })();
+  // surface height at points across the screen, t seconds after impact at x0 (crater depth = 1)
+  function rippleAt(x0, t, out) {
+    var n = RIP.pts;
+    for (var i = 0; i < n; i++) out[i] = 0;
+    for (var j = 0; j < ripModes.length; j++) {
+      var M = ripModes[j];
+      var amp = -M.a * Math.cos(M.w * t) * Math.exp(-RIP.nu * M.k * M.k * t * 60);
+      if (Math.abs(amp) < 1e-6) continue;
+      for (var q = 0; q < n; q++) out[q] += amp * Math.cos(M.k * (q / (n - 1) - x0));
+    }
+    return out;
+  }
+  var ripBuf = new Float32Array(RIP.pts);
+
   // u in [0, IMPACT]: the tracked, tumbling fall. After IMPACT the apple sinks away into a ripple
   // that runs out along the ground; u = 1 (the act's last frame) is the ripple with no apple.
   var IMPACT = 0.72;
@@ -199,18 +229,18 @@
     }
     // the ripple: a damped wave running out from the impact along the ground
     if (u > IMPACT) {
-      var rt = seg(u, IMPACT, 1) * 0.55; // seconds of ripple
-      var front = L.k * 6 + rt * W * 0.9;
-      var amp = H * 0.08 * Math.exp(-rt * 1.6);
+      var h = rippleAt(L.ax / W, seg(u, IMPACT, 1) * 0.55, ripBuf); // 0.55 s of ripple
+      var scale = H * 0.05;
       ctx.strokeStyle = "#8fb3ff";
       ctx.lineWidth = 2.2;
+      ctx.lineJoin = "round";
       ctx.beginPath();
-      for (var x = 0; x <= W; x += 3) {
-        var dd = Math.abs(x - L.ax);
-        var env = Math.exp(-dd / (W * 0.35)) * (dd < front ? 1 : Math.exp(-(dd - front) / 18));
-        var yy = L.groundY - amp * env * Math.sin(dd * 0.03 - rt * 22);
-        if (x === 0) ctx.moveTo(x, yy);
-        else ctx.lineTo(x, yy);
+      for (var i2 = 0; i2 < RIP.pts; i2++) {
+        // gentle compression so the small trailing ripples stay visible next to the crater
+        var hv = h[i2], sh = (hv < 0 ? -1 : 1) * Math.pow(Math.abs(hv), 0.75);
+        var px = (i2 / (RIP.pts - 1)) * W, py = L.groundY - sh * scale;
+        if (i2 === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
       }
       ctx.stroke();
     }
