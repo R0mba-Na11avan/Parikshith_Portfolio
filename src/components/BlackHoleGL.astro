@@ -1,8 +1,9 @@
 ---
-// Ray-traced black hole (Schwarzschild light bending, monochrome streaked accretion disk, polar jet,
-// lensed starfield) with the three worlds orbiting it. The center links to /cv.
-// Rendering lives in ../scripts/blackhole.ts; this file is markup, overlay and fallback.
+// Ray-traced black hole over a live particle disk, with the three worlds orbiting it as stars.
+// The center links to /cv. Rendering lives in ../scripts/blackhole.ts; this file is markup,
+// overlay and the no-WebGL fallback.
 import { worlds } from "../data/site";
+import { url } from "../lib/url";
 
 interface Props {
   /** starting camera elevation in degrees (the hub sequence animates it) */
@@ -13,7 +14,6 @@ interface Props {
   fill?: boolean;
 }
 const { elev, active = true, fill = false } = Astro.props;
-import { url } from "../lib/url";
 
 const orbiters = [
   { key: "hardware", angle: 335 },
@@ -23,8 +23,9 @@ const orbiters = [
 ---
 
 <div class:list={["bh", { fill }]} data-bh data-elev={elev} data-active={active ? undefined : "false"}>
-  <canvas aria-hidden="true"></canvas>
+  <canvas class="render" aria-hidden="true"></canvas>
   <canvas class="glow" aria-hidden="true"></canvas>
+  <canvas class="trails" aria-hidden="true"></canvas>
   <div class="fallback" aria-hidden="true"></div>
 
   <a class="hole" href={url("/cv/")} aria-label="CV: the black hole at the center">
@@ -70,15 +71,22 @@ const orbiters = [
     opacity: 0;
     transition: opacity 1.2s ease;
   }
-  .bh.ready canvas {
+  .bh:global(.ready) canvas {
     opacity: 1;
   }
-  .bh canvas.glow {
+  canvas.glow {
     mix-blend-mode: screen;
     filter: blur(18px) brightness(1.5);
   }
-  .bh.ready canvas.glow {
+  .bh:global(.ready) canvas.glow {
     opacity: 0.85;
+  }
+  canvas.trails {
+    z-index: 1;
+    pointer-events: none;
+  }
+  .bh:global(.ready) canvas.trails {
+    opacity: var(--worlds, 1);
   }
   .fallback {
     position: absolute;
@@ -89,7 +97,7 @@ const orbiters = [
       radial-gradient(ellipse 42% 6% at 50% 52%, rgb(255 255 255 / 0.85), transparent 70%),
       radial-gradient(circle at 50% 50%, rgb(255 255 255 / 0.5) 7.6%, transparent 13%);
   }
-  .bh.nogl .fallback {
+  .bh:global(.nogl) .fallback {
     display: block;
   }
 
@@ -97,6 +105,7 @@ const orbiters = [
     position: absolute;
     left: 50%;
     top: 50%;
+    z-index: 2;
     width: var(--hole, 120px);
     height: var(--hole, 120px);
     transform: translate(-50%, -50%);
@@ -119,46 +128,75 @@ const orbiters = [
     opacity: 1;
   }
 
+  /* ---------- world stars ---------- */
   .world {
     position: absolute;
     left: var(--x, 50%);
     top: var(--y, 80%);
-    transform: translate(-50%, -50%);
+    transform: translate(-50%, -22px);
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 12px;
-    padding: 10px;
+    gap: 16px;
+    padding: 12px 16px; /* generous hit area: the star moves slowly */
     text-decoration: none;
+    opacity: calc(1 - 0.6 * var(--behind, 0));
   }
   .star {
-    width: 12px;
-    height: 12px;
+    position: relative;
+    width: 9px;
+    height: 9px;
     border-radius: 50%;
     background: #fff;
     box-shadow:
-      0 0 0 2px var(--c),
-      0 0 14px 4px var(--c),
-      0 0 40px 10px color-mix(in srgb, var(--c) 45%, transparent);
+      0 0 4px 1px #fff,
+      0 0 12px 3px var(--c),
+      0 0 34px 10px color-mix(in srgb, var(--c) 40%, transparent);
+    animation: twinkle 3.2s ease-in-out infinite alternate;
     transition: transform 0.25s;
+  }
+  /* four-point diffraction spikes */
+  .star::before,
+  .star::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+  .star::before {
+    width: 46px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c) 70%, #fff), transparent);
+  }
+  .star::after {
+    width: 1px;
+    height: 46px;
+    background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--c) 70%, #fff), transparent);
   }
   .name {
     font-family: var(--font-display);
-    font-size: 0.66rem;
+    font-size: 0.62rem;
     letter-spacing: 0.24em;
     padding-left: 0.24em;
     text-transform: uppercase;
-    color: #cfcfcf;
+    color: #d6d6d6;
     text-shadow: 0 0 12px #000, 0 0 4px #000;
     transition: color 0.25s;
   }
   .world:hover .star,
   .world:focus-visible .star {
-    transform: scale(1.5);
+    transform: scale(1.6);
   }
   .world:hover .name,
   .world:focus-visible .name {
     color: var(--c);
+  }
+  @keyframes twinkle {
+    to {
+      filter: brightness(1.35);
+    }
   }
 
   @media (max-width: 640px) {
