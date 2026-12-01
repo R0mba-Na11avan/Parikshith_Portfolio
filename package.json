@@ -6,7 +6,8 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "verify": "node scripts/verify-markers.mjs"
+    "verify": "node scripts/verify-markers.mjs",
+    "assets": "node scripts/assets.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "5.0.6",
@@ -21,6 +22,10 @@
     "remark-gfm": "4.0.1",
     "remark-math": "6.0.0",
     "sharp": "0.34.5",
+    "three": "0.186.1",
     "yaml": "2.8.1"
+  },
+  "devDependencies": {
+    "@types/three": "0.186.0"
   }
 }

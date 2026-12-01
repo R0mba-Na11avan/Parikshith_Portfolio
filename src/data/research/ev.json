@@ -1,0 +1,29 @@
+{
+  "source": "EV_Penetration_Ghofrani_Research 04_Results/Power_Flow_Solver/*_pf_{results,nodes}.csv (commit ef0b686); Week 8 report Table 5.2",
+  "limit": 0.95,
+  "scenarios": [
+    { "id": "baseline", "label": "No EVs", "pen": 0, "timing": "evening", "peakKw": 3466, "minV": 1.00053, "loadingPct": 78.99 },
+    { "id": "ev_10_evening", "label": "10% evening", "pen": 10, "timing": "evening", "peakKw": 3968, "minV": 0.99319, "loadingPct": 89.79 },
+    { "id": "ev_25_evening", "label": "25% evening", "pen": 25, "timing": "evening", "peakKw": 4929, "minV": 0.97801, "loadingPct": 111.6 },
+    { "id": "ev_50_evening", "label": "50% evening", "pen": 50, "timing": "evening", "peakKw": 6619, "minV": 0.94822, "loadingPct": 151.98 },
+    { "id": "ev_25_workplace", "label": "25% workplace", "pen": 25, "timing": "workplace", "peakKw": 4573, "minV": 0.9879, "loadingPct": 101.78 },
+    { "id": "ev_25_offpeak", "label": "25% off-peak", "pen": 25, "timing": "off-peak", "peakKw": 3522, "minV": 1.00053, "loadingPct": 78.99 }
+  ],
+  "busMinV": {
+    "cols": ["baseline", "ev_10_evening", "ev_25_evening", "ev_50_evening", "ev_25_workplace", "ev_25_offpeak"],
+    "rows": {
+      "632": [1.0265, 1.0228, 1.015, 0.9994, 1.0205, 1.0265],
+      "645": [1.0217, 1.0169, 1.0069, 0.9873, 1.0129, 1.0217],
+      "646": [1.0202, 1.015, 1.0043, 0.9835, 1.0105, 1.0202],
+      "633": [1.024, 1.02, 1.0117, 0.9951, 1.0175, 1.024],
+      "634": [1.0036, 0.9977, 0.9856, 0.9617, 0.994, 1.0036],
+      "671": [1.004, 0.9983, 0.9862, 0.962, 0.9957, 1.004],
+      "680": [1.004, 0.9983, 0.9862, 0.962, 0.9957, 1.004],
+      "684": [1.0024, 0.9959, 0.9825, 0.9557, 0.9922, 1.0024],
+      "611": [1.0018, 0.9949, 0.9808, 0.9528, 0.9906, 1.0018],
+      "652": [1.0005, 0.9932, 0.978, 0.9482, 0.9879, 1.0005],
+      "692": [1.004, 0.9983, 0.9862, 0.962, 0.9957, 1.004],
+      "675": [1.0021, 0.9961, 0.9837, 0.9588, 0.9937, 1.0021]
+    }
+  }
+}

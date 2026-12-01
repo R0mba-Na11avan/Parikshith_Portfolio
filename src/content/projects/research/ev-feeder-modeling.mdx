@@ -7,26 +7,48 @@ org: UW Bothell, directed research (B EE 499)
 status: complete
 start: Summer 2026
 summary: Power-flow modeling of the IEEE 13-node test feeder under rising EV-charging penetration, with a browser tool for exploring the results.
-tldr: I modeled the IEEE 13-node test feeder in MATLAB/Simulink and wrote a backward-forward sweep power-flow solver to compute per-bus voltages and feeder loading as EV-charging penetration rises. I also built a browser-based tool to review the results interactively.
-tools: [MATLAB, Simulink, JavaScript] # VERIFY: tool stack
+tldr: I wrote a backward-forward sweep power-flow solver for the IEEE 13-node test feeder and ran a day of 15-minute steps under different EV-charging scenarios. At 50% household EV adoption with evening charging, the weakest bus (652) drops below the 0.95 pu limit and the substation runs at 152% of its rating. Shifting the same charging off-peak removes the problem entirely.
+tools: [MATLAB, Simulink, JavaScript]
 tags: [power systems, distribution feeders, power flow, electric vehicles]
 codeOnRequest: true
 order: 4
 ---
 
-import V from "../../../components/V.astro";
+import Figure from "../../../components/Figure.astro";
+import EvVoltage from "../../../components/charts/EvVoltage.astro";
 
 ## Question
 
-As more households charge electric vehicles, the load on residential distribution feeders grows. That load lands at the same hours of the day and at specific buses. How far can EV penetration rise before bus voltages leave their allowed band or feeder sections overload?
+As more households charge electric vehicles, residential feeders get extra load at the same hour of the evening. How much EV adoption can a standard feeder absorb before bus voltages fall out of limits or the substation overloads? And how much does *when* people charge matter?
 
 ## Method
 
-- Modeled the **IEEE 13-node test feeder**, a standard unbalanced distribution test case, in MATLAB/Simulink.
-- Implemented a **backward-forward sweep** power-flow solver. The backward sweep sums branch currents from the leaves toward the substation; the forward sweep updates bus voltages from the substation outward; the two repeat until the voltages converge.
-- Ran it across EV-charging penetration scenarios and recorded per-bus voltages and feeder loading.
-- Built a **browser-based review tool** so results could be explored interactively, and wrote weekly technical reports on methodology, assumptions and results.
+The program provided starter materials: a schedule, a load-profile generator and a simple linear Simulink model. I built the parts that do the actual analysis:
+
+- **IEEE 13-node feeder data:** line impedances, loads, the two capacitor banks (600 kvar at bus 675, 100 kvar at bus 611), and the source voltage set from the published regulator output (1.0604 pu).
+- **A backward-forward sweep power-flow solver in MATLAB.** The backward sweep sums branch currents from the leaves toward the substation; the forward sweep updates bus voltages outward. It repeats until no voltage moves more than $10^{-6}$ pu, which typically takes 5–8 sweeps.
+- **An EV load model:** households × penetration × 7.2 kW chargers × 0.55 diversity × a time-of-day shape, spread over the loaded buses. There are three charging shapes: evening (peaking at 20:00), workplace (10:00) and off-peak (01:30).
+- **24-hour runs in 15-minute steps** for six scenarios: 0, 10, 25 and 50% penetration with evening charging, plus 25% with workplace or off-peak charging.
+- **A browser-based viewer** (plain HTML/JS, no dependencies). It draws the feeder with each bus colored by voltage, has a time slider that plays through the day, and shows a stacked base-vs-EV load chart.
 
 ## Results
 
-<V>Key findings and figures to add: which buses violate voltage limits first, and at what penetration level.</V>
+<Figure n={1} caption="The lowest voltage each bus reaches during the day, as evening EV penetration rises. Bus 652, at the far end of a lateral, is always the weakest and crosses the 0.95 pu limit at 50% penetration (lowest at 19:45). Hover a line for its values.">
+  <EvVoltage />
+</Figure>
+
+| Scenario | Peak load | Lowest voltage | Substation loading |
+|---|---|---|---|
+| No EVs | 3,466 kW | 1.001 pu | 79% |
+| 10% evening | 3,968 kW | 0.993 pu | 90% |
+| 25% evening | 4,929 kW | 0.978 pu | **112%** |
+| 50% evening | 6,619 kW | **0.948 pu** | **152%** |
+| 25% workplace | 4,573 kW | 0.988 pu | **102%** |
+| 25% off-peak | 3,522 kW | 1.001 pu | 79% |
+
+- **Thermal limits come first, not voltage limits.** The substation's 5,000 kVA rating is exceeded at 25% evening penetration, well before any bus goes below 0.95 pu, which only happens at 50%.
+- **Timing dominates.** When the same 25% of households charge off-peak, the substation loading and lowest voltage stay exactly where they were with no EVs, because the charging fills the overnight valley.
+
+## Honest limits
+
+This is a single-phase, balanced equivalent with constant-power loads and the transformer modeled as an impedance. The regulator is a fixed source voltage, not a tap changer. Against the published IEEE 13-node voltages, the baseline matches within 0.3% at the main buses but is off by 1.8–2.9% at buses 652, 684 and 611 because of the unbalanced phases the model ignores. A three-phase unbalanced solver and a sensitivity analysis were the next steps.

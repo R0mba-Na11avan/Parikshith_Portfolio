@@ -1,0 +1,64 @@
+---
+import "./chart.css";
+import data from "../../data/research/ev.json";
+
+// Lowest voltage each bus reaches over the day, as evening EV penetration rises.
+const W = 640, H = 360, m = { l: 58, r: 96, t: 16, b: 52 };
+const iw = W - m.l - m.r, ih = H - m.t - m.b;
+const pens = [0, 10, 25, 50];
+const colIdx = [0, 1, 2, 3]; // baseline, 10, 25, 50 evening
+const Y0 = 0.94, Y1 = 1.03;
+const x = (p: number) => m.l + (p / 50) * iw;
+const y = (v: number) => m.t + ih - ((v - Y0) / (Y1 - Y0)) * ih;
+const yticks = [0.94, 0.96, 0.98, 1.0, 1.02];
+const rows = Object.entries(data.busMinV.rows);
+const worst = "652";
+const path = (vals: number[]) => colIdx.map((c, i) => `${i ? "L" : "M"}${x(pens[i]).toFixed(1)},${y(vals[c]).toFixed(1)}`).join("");
+---
+
+<svg class="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="ev-v-title">
+  <title id="ev-v-title">Lowest daily voltage at each of the 12 buses of the IEEE 13-node feeder as evening EV-charging penetration rises from 0 to 50%. Bus 652 is lowest and crosses the 0.95 pu limit at 50%.</title>
+  <rect x={m.l} y={y(data.limit)} width={iw} height={m.t + ih - y(data.limit)} fill="rgb(200 40 40 / 0.07)" />
+  <g class="grid">{yticks.map((t) => <line x1={m.l} x2={m.l + iw} y1={y(t)} y2={y(t)} />)}</g>
+  <line class="ref" x1={m.l} x2={m.l + iw} y1={y(data.limit)} y2={y(data.limit)} style="stroke:#b02a2a" />
+  <text class="ref-label" x={m.l + 6} y={y(data.limit) + 14} style="fill:#b02a2a">below 0.95 pu: undervoltage</text>
+  <g class="axis">
+    <line x1={m.l} x2={m.l + iw} y1={m.t + ih} y2={m.t + ih} />
+    <line x1={m.l} x2={m.l} y1={m.t} y2={m.t + ih} />
+  </g>
+  {pens.map((p) => <text class="tick" x={x(p)} y={m.t + ih + 18} text-anchor="middle">{p}%</text>)}
+  {yticks.map((t) => <text class="tick" x={m.l - 8} y={y(t) + 4} text-anchor="end">{t.toFixed(2)}</text>)}
+  <text class="axis-title" x={m.l + iw / 2} y={H - 8} text-anchor="middle">households with an EV, charging in the evening</text>
+  <text class="axis-title" transform={`translate(14 ${m.t + ih / 2}) rotate(-90)`} text-anchor="middle">lowest bus voltage over the day (pu)</text>
+
+  {
+    rows
+      .filter(([bus]) => bus !== worst)
+      .map(([bus, vals]) => (
+        <g class="pt" tabindex="0" style="color:var(--muted)">
+          <title>{`Bus ${bus}: ${colIdx.map((c, i) => `${pens[i]}% → ${vals[c].toFixed(4)}`).join(", ")}`}</title>
+          <path d={path(vals)} fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.55" />
+          <circle class="mark" cx={x(50)} cy={y(vals[3])} r="2.5" fill="currentColor" />
+          <text class="val" x={x(50) + 8} y={y(vals[3]) + 4} style="fill:currentColor">{`${bus}: ${vals[3].toFixed(3)}`}</text>
+        </g>
+      ))
+  }
+  {
+    (() => {
+      const vals = data.busMinV.rows[worst as "652"];
+      return (
+        <g class="pt" tabindex="0" style="color:var(--accent)">
+          <title>{`Bus 652 (weakest): ${colIdx.map((c, i) => `${pens[i]}% → ${vals[c].toFixed(4)}`).join(", ")}`}</title>
+          <path d={path(vals)} fill="none" stroke="currentColor" stroke-width="2.5" />
+          {colIdx.map((c, i) => (
+            <circle class="mark" cx={x(pens[i])} cy={y(vals[c])} r="5" fill="var(--bg)" stroke="currentColor" stroke-width="2" />
+          ))}
+          <text x={x(50) + 10} y={y(vals[3]) + 4} style="fill:currentColor">bus 652</text>
+          <text class="val" x={x(50) - 6} y={y(vals[3]) - 12} text-anchor="end" style="fill:currentColor">{`${vals[3].toFixed(4)} pu`}</text>
+        </g>
+      );
+    })()
+  }
+  <text class="ref-label" x={m.l + iw + 10} y={y(1.0) - 18}>other 11</text>
+  <text class="ref-label" x={m.l + iw + 10} y={y(1.0) - 4}>buses</text>
+</svg>

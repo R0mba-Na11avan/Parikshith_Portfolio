@@ -13,6 +13,9 @@ tags: [embedded, mixed-signal, firmware]
 links:
   repo: https://github.com/R0mba-Na11avan/425_Function_Generator
 order: 3
+hero:
+  model: /models/function-generator.glb
+  alt: 3D model of the two-channel function generator board
 ---
 
 Every interface (LCD with rotary encoder and touchscreen, a web page at `funcgen.local`, a BLE GATT service with passkey pairing, and an MCP server over Wi-Fi) is a client of a single controller. That controller serializes access to the hardware, so the four interfaces never fight over the SPI bus.

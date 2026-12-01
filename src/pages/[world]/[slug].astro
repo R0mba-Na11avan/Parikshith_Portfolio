@@ -4,6 +4,7 @@ import { getCollection, render } from "astro:content";
 import { Image } from "astro:assets";
 import Base from "../../layouts/Base.astro";
 import ProjectMeta from "../../components/ProjectMeta.astro";
+import ModelViewer from "../../components/ModelViewer.astro";
 import { worlds } from "../../data/site";
 
 export async function getStaticPaths() {
@@ -32,6 +33,8 @@ const w = worlds[p.world];
       <h1>{p.title}</h1>
       <p class="summary">{p.summary}</p>
     </header>
+
+    {p.hero?.model && <div class="hero"><ModelViewer src={p.hero.model} alt={p.hero.alt ?? p.title} /></div>}
 
     {
       p.hero?.image && (

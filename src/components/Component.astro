@@ -1,0 +1,124 @@
+---
+// A project drawn as a component footprint on the hardware board: silkscreen outline, pin-1 dot,
+// copper pads along both edges, reference designator above. Its stub trace lights when in view.
+import type { CollectionEntry } from "astro:content";
+import { hasPublicFile } from "../lib/assets";
+
+interface Props {
+  e: CollectionEntry<"projects">;
+  refdes: string;
+}
+const { e, refdes } = Astro.props;
+const p = e.data;
+const href = `/hardware/${e.id.split("/").pop()}/`;
+const poster = p.hero?.poster && hasPublicFile(p.hero.poster) ? p.hero.poster : undefined;
+---
+
+<a class="comp" href={href} data-trace>
+  <span class="refdes">{refdes}</span>
+  <span class="body">
+    <span class="pin1" aria-hidden="true"></span>
+    {poster ? <img class="thumb" src={poster} alt="" loading="lazy" /> : <span class="thumb empty" aria-hidden="true" />}
+    <span class="title">{p.title}</span>
+    <span class="role">{p.role}{p.org ? ` · ${p.org}` : ""}</span>
+    <span class="sum">{p.summary}</span>
+    <span class="open">Open →</span>
+  </span>
+</a>
+
+<style>
+  .comp {
+    position: relative;
+    display: block;
+    text-decoration: none;
+    color: var(--fg);
+  }
+  .refdes {
+    display: block;
+    font-family: var(--font-label);
+    font-weight: 500;
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    color: var(--silk, #e9e4d6);
+    margin: 0 0 6px 4px;
+  }
+  .body {
+    position: relative;
+    display: grid;
+    gap: 6px;
+    padding: 16px 18px 16px;
+    border: 1.5px solid color-mix(in srgb, var(--silk, #e9e4d6) 75%, transparent);
+    border-radius: 3px;
+    background: rgb(0 0 0 / 0.35);
+    transition: border-color 0.2s, background 0.2s;
+  }
+  /* copper pads down both sides */
+  .body::before,
+  .body::after {
+    content: "";
+    position: absolute;
+    top: 14px;
+    bottom: 14px;
+    width: 7px;
+    background: repeating-linear-gradient(to bottom, var(--copper) 0 8px, transparent 8px 18px);
+    opacity: 0.85;
+  }
+  .body::before {
+    left: -8px;
+  }
+  .body::after {
+    right: -8px;
+  }
+  .pin1 {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--silk, #e9e4d6);
+  }
+  .thumb {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 2px;
+    margin-bottom: 6px;
+  }
+  .thumb.empty {
+    display: none;
+  }
+  .title {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-size: 0.86rem;
+    color: var(--fg-strong);
+    margin-top: 6px;
+  }
+  .role {
+    font-size: 0.78rem;
+    color: var(--accent);
+  }
+  .sum {
+    font-size: 0.88rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .open {
+    font-family: var(--font-label);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .comp:hover .body,
+  .comp:focus-visible .body {
+    border-color: var(--ember);
+    background: color-mix(in srgb, var(--ember) 7%, rgb(0 0 0 / 0.35));
+  }
+  .comp:hover .open {
+    color: var(--ember);
+  }
+</style>

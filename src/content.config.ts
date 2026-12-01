@@ -31,6 +31,9 @@ const projects = defineCollection({
       hero: z
         .object({
           image: image().optional(),
+          // Asset slots (paths under public/): a GLB 3D model and a still poster for cards.
+          model: z.string().startsWith("/models/").optional(),
+          poster: z.string().startsWith("/").optional(),
           alt: z.string().optional(),
           caption: z.string().optional(),
         })

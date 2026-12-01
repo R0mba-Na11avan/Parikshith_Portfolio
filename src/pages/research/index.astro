@@ -5,6 +5,7 @@ import Base from "../../layouts/Base.astro";
 import Figure from "../../components/Figure.astro";
 import TransformerDial from "../../components/charts/TransformerDial.astro";
 import SnnEnergyReward from "../../components/charts/SnnEnergyReward.astro";
+import EvVoltage from "../../components/charts/EvVoltage.astro";
 import { site } from "../../data/site";
 
 const projects = (await getCollection("projects", (e) => e.data.world === "research")).sort((a, b) => a.data.order - b.data.order);
@@ -14,6 +15,10 @@ const figures: Record<string, { C: any; caption: string }> = {
   "spiking-transformer": {
     C: TransformerDial,
     caption: "Accuracy against energy for the fully spiking transformer as timesteps T vary, compared with the original ANN.",
+  },
+  "ev-feeder-modeling": {
+    C: EvVoltage,
+    caption: "Lowest daily voltage at each bus of the IEEE 13-node feeder as evening EV charging rises; bus 652 drops below the 0.95 pu limit at 50%.",
   },
   "snn-comparison": {
     C: SnnEnergyReward,

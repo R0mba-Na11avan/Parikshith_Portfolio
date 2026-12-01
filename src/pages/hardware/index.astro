@@ -1,11 +1,18 @@
 ---
+// Board-as-page: the hardware world is one long PCB. Projects are components on footprints,
+// a copper bus runs down the left edge, and each component's stub trace lights as it scrolls in.
 import { getCollection } from "astro:content";
 import Base from "../../layouts/Base.astro";
-import ProjectList from "../../components/ProjectList.astro";
+import Component from "../../components/Component.astro";
+import ModelViewer from "../../components/ModelViewer.astro";
 
-const items = (await getCollection("projects", (e) => e.data.world === "hardware")).sort(
-  (a, b) => Number(b.data.featured) - Number(a.data.featured) || a.data.order - b.data.order,
-);
+const all = (await getCollection("projects", (e) => e.data.world === "hardware")).sort((a, b) => a.data.order - b.data.order);
+const featured = all.find((e) => e.data.featured);
+const rover = all.find((e) => e.id.endsWith("trickfire-rover"));
+const rest = all.filter((e) => e !== featured && e !== rover);
+const electrical = rest.filter((e) => e.data.zone !== "mechanical");
+const mechanical = rest.filter((e) => e.data.zone === "mechanical");
+const slug = (id: string) => id.split("/").pop();
 ---
 
 <Base title="Hardware" description="Hardware projects: PCBs, embedded systems, robotics and mechanical builds." world="hardware">
@@ -13,11 +20,93 @@ const items = (await getCollection("projects", (e) => e.data.world === "hardware
     <header class="head">
       <p class="label">Hardware</p>
       <h1 class="display">Boards, embedded systems and robots</h1>
-      <p class="lede">Things I've designed, laid out, soldered and debugged. Each entry says exactly what my role was.</p>
+      <p class="lede">Things I've designed, laid out, soldered and debugged. Every entry says exactly what my role was.</p>
     </header>
-    <ProjectList items={items} prefix={(i) => `U${i + 1}`} />
+
+    <div class="board">
+      <span class="hole tl" aria-hidden="true"></span>
+      <span class="hole tr" aria-hidden="true"></span>
+      <span class="hole bl" aria-hidden="true"></span>
+      <span class="hole br" aria-hidden="true"></span>
+
+      {
+        featured && (
+          <section class="featured" data-trace aria-labelledby="feat">
+            <p class="silk">U1 · FEATURED</p>
+            <div class="feat-grid">
+              {featured.data.hero?.model && <ModelViewer src={featured.data.hero.model} alt={featured.data.hero.alt ?? featured.data.title} />}
+              <div class="feat-info">
+                <h2 id="feat" class="display">{featured.data.title}</h2>
+                <p class="role">
+                  {featured.data.role} · {featured.data.status}
+                </p>
+                <p>{featured.data.tldr}</p>
+                <p class="tools">{featured.data.tools.join(" · ")}</p>
+                <a class="btn" href={`/hardware/${slug(featured.id)}/`}>
+                  Open project →
+                </a>
+              </div>
+            </div>
+          </section>
+        )
+      }
+
+      {
+        rover && (
+          <section class="system" data-trace aria-labelledby="sys">
+            <p class="silk">SYS1 · SYSTEM</p>
+            <div class="feat-grid rev">
+              <div class="feat-info">
+                <h2 id="sys" class="display">{rover.data.title}</h2>
+                <p class="role">{rover.data.role} · built by TrickFire's subteams</p>
+                <p>{rover.data.summary}</p>
+                <a class="btn ghost" href={`/hardware/${slug(rover.id)}/`}>
+                  See my role →
+                </a>
+              </div>
+              {rover.data.hero?.model && <ModelViewer src={rover.data.hero.model} alt={rover.data.hero.alt ?? rover.data.title} />}
+            </div>
+          </section>
+        )
+      }
+
+      <section class="zone" aria-labelledby="z-el">
+        <h2 id="z-el" class="zone-tab">Electrical</h2>
+        <div class="grid">
+          {electrical.map((e, i) => <Component e={e} refdes={`U${i + 2}`} />)}
+        </div>
+      </section>
+
+      {
+        mechanical.length > 0 && (
+          <section class="zone mech" aria-labelledby="z-me">
+            <h2 id="z-me" class="zone-tab">Mechanical</h2>
+            <div class="grid">
+              {mechanical.map((e, i) => (
+                <Component e={e} refdes={`M${i + 1}`} />
+              ))}
+            </div>
+          </section>
+        )
+      }
+
+      <footer class="titleblock" aria-hidden="true">
+        <span>PARIKSHITH V.</span><span>HARDWARE</span><span>REV 2026.12</span><span>SHEET 1/1</span>
+      </footer>
+    </div>
   </div>
 </Base>
+
+<script>
+  // Light each component's trace as it enters the viewport.
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) if (e.isIntersecting) e.target.classList.add("lit");
+    },
+    { threshold: 0.35 },
+  );
+  for (const el of document.querySelectorAll("[data-trace]")) io.observe(el);
+</script>
 
 <style>
   .head {
@@ -34,5 +123,236 @@ const items = (await getCollection("projects", (e) => e.data.world === "hardware
   .lede {
     color: var(--muted);
     max-width: 56ch;
+  }
+
+  /* ---------- the board ---------- */
+  .board {
+    --silk: #e9e4d6;
+    --bus: 34px;
+    position: relative;
+    padding: 48px 40px 40px calc(var(--bus) + 44px);
+    border: 2px solid color-mix(in srgb, var(--copper) 55%, transparent);
+    border-radius: 18px;
+    background:
+      radial-gradient(circle, rgb(255 255 255 / 0.035) 1px, transparent 1.4px) 0 0 / 14px 14px,
+      linear-gradient(#0a0c0a, #070807);
+    box-shadow: inset 0 0 80px rgb(0 0 0 / 0.6);
+  }
+  /* copper bus down the left edge */
+  .board::before {
+    content: "";
+    position: absolute;
+    left: var(--bus);
+    top: 40px;
+    bottom: 64px;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--copper);
+    opacity: 0.7;
+  }
+  .hole {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #000;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--copper) 70%, transparent);
+  }
+  .tl { top: 14px; left: 14px; }
+  .tr { top: 14px; right: 14px; }
+  .bl { bottom: 14px; left: 14px; }
+  .br { bottom: 14px; right: 14px; }
+
+  .silk {
+    font-family: var(--font-label);
+    font-weight: 500;
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    color: var(--silk);
+    margin: 0 0 10px;
+  }
+
+  /* every traced block: a stub from the bus, a via on the bus */
+  :global([data-trace]) {
+    position: relative;
+  }
+  :global([data-trace])::before {
+    content: "";
+    position: absolute;
+    top: 34px;
+    left: calc(-1 * (var(--bus-gap, 44px)) + 1px);
+    width: calc(var(--bus-gap, 44px) - 4px);
+    height: 3px;
+    background: var(--copper);
+    opacity: 0.55;
+    transition: opacity 0.4s, box-shadow 0.6s, background 0.6s;
+  }
+  :global([data-trace])::after {
+    content: "";
+    position: absolute;
+    top: 28px;
+    left: calc(-1 * (var(--bus-gap, 44px)) - 5px);
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #070807;
+    box-shadow: 0 0 0 3px var(--copper);
+    transition: box-shadow 0.6s;
+  }
+  :global([data-trace].lit)::before {
+    opacity: 1;
+    background: linear-gradient(90deg, var(--copper), var(--ember));
+    box-shadow: 0 0 10px var(--ember);
+  }
+  :global([data-trace].lit)::after {
+    box-shadow:
+      0 0 0 3px var(--ember),
+      0 0 12px 2px var(--ember);
+  }
+
+  .featured,
+  .system {
+    padding: 22px;
+    border: 1.5px solid color-mix(in srgb, var(--silk) 70%, transparent);
+    border-radius: 4px;
+    margin-bottom: 44px;
+    background: rgb(0 0 0 / 0.3);
+  }
+  .system {
+    border-style: dashed;
+  }
+  .feat-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 28px;
+    align-items: center;
+  }
+  .feat-grid.rev {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  }
+  .feat-info h2 {
+    font-size: clamp(1rem, 2.2vw, 1.4rem);
+    margin: 0 0 0.4em;
+  }
+  .role {
+    color: var(--accent);
+    font-size: 0.88rem;
+    margin-bottom: 0.8em;
+  }
+  .tools {
+    font-family: var(--font-label);
+    font-size: 0.8rem;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .btn {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 9px 18px;
+    border-radius: 3px;
+    background: var(--copper);
+    color: #0a0a0a;
+    font-family: var(--font-display);
+    font-size: 0.62rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .btn:hover {
+    background: var(--ember);
+    color: #000;
+  }
+  .btn.ghost {
+    background: transparent;
+    color: var(--fg);
+    border: 1px solid var(--copper);
+  }
+  .btn.ghost:hover {
+    border-color: var(--ember);
+    color: var(--ember);
+  }
+
+  /* ---------- silkscreen zones ---------- */
+  .zone {
+    position: relative;
+    padding: 34px 22px 26px;
+    border: 1px solid color-mix(in srgb, var(--silk) 45%, transparent);
+    border-radius: 2px;
+    margin-bottom: 40px;
+  }
+  .zone-tab {
+    position: absolute;
+    top: -0.75em;
+    left: 16px;
+    margin: 0;
+    padding: 0 10px;
+    background: #090b09;
+    font-family: var(--font-label);
+    font-weight: 500;
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--silk);
+  }
+  .zone > .grid > :global(*) {
+    --bus-gap: 67px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 34px 30px;
+  }
+  /* only the first column connects to the bus; others would cross the zone */
+  .grid > :global(*:not(:first-child))::before,
+  .grid > :global(*:not(:first-child))::after {
+    display: none;
+  }
+  .mech {
+    border-style: dashed;
+    background: repeating-linear-gradient(135deg, transparent 0 14px, rgb(233 228 214 / 0.025) 14px 15px);
+  }
+
+  .titleblock {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    justify-content: end;
+    margin-top: 8px;
+    font-family: var(--font-label);
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    color: color-mix(in srgb, var(--silk) 70%, transparent);
+  }
+  .titleblock span {
+    border: 1px solid color-mix(in srgb, var(--silk) 35%, transparent);
+    padding: 4px 10px;
+    margin-left: -1px;
+  }
+
+  @media (max-width: 860px) {
+    .feat-grid,
+    .feat-grid.rev {
+      grid-template-columns: 1fr;
+    }
+    .feat-grid.rev > :global(.viewer) {
+      order: -1;
+    }
+  }
+  @media (max-width: 560px) {
+    .board {
+      --bus: 16px;
+      padding: 40px 16px 28px 44px;
+    }
+    :global([data-trace]) {
+      --bus-gap: 28px;
+    }
+    .zone > .grid > :global(*) {
+      --bus-gap: 43px;
+    }
+    .zone {
+      padding: 30px 14px 20px;
+    }
+    .titleblock {
+      grid-template-columns: repeat(2, auto);
+    }
   }
 </style>

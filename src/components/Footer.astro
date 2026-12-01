@@ -1,6 +1,8 @@
 ---
 import Email from "./Email.astro";
 import { site } from "../data/site";
+import { hasPublicFile } from "../lib/assets";
+const hasPdf = hasPublicFile(site.cvPdf);
 const year = new Date().getFullYear();
 ---
 
@@ -10,7 +12,7 @@ const year = new Date().getFullYear();
       <Email />
       <a href={site.github} rel="me">GitHub</a>
       <a href={site.linkedin} rel="me">LinkedIn</a>
-      <a href={site.cvPdf}>CV (PDF)</a>
+      {hasPdf && <a href={site.cvPdf}>CV (PDF)</a>}
     </div>
     <p class="label">© {year} {site.name}</p>
   </div>
