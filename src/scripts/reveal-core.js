@@ -214,7 +214,7 @@
     var ay = lerp(L.ay0, L.ay1, fu);
     // the ground rises into view as the apple nears it
     var gy = L.groundY + (1 - f) * L.fallWorld * 0.35;
-    if (gy < H + 4) {
+    if (gy < H + 4 && u <= IMPACT) {
       ctx.strokeStyle = "rgba(255,255,255,0.6)";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -228,19 +228,36 @@
       ctx.fillRect(0, gy, W, 160);
     }
     // the ripple: a damped wave running out from the impact along the ground
+    var surf = null;
     if (u > IMPACT) {
       var h = rippleAt(L.ax / W, seg(u, IMPACT, 1) * 0.55, ripBuf); // 0.55 s of ripple
       var scale = H * 0.05;
+      surf = new Array(RIP.pts);
+      for (var i2 = 0; i2 < RIP.pts; i2++) {
+        // gentle compression so the small trailing ripples stay visible next to the crater
+        var hv = h[i2], sh = (hv < 0 ? -1 : 1) * Math.pow(Math.abs(hv), 0.75);
+        surf[i2] = [(i2 / (RIP.pts - 1)) * W, L.groundY - sh * scale];
+      }
+      // the water body: filled under the moving surface, glowing just below it
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      for (var i3 = 0; i3 < RIP.pts; i3++) ctx.lineTo(surf[i3][0], surf[i3][1]);
+      ctx.lineTo(W, H);
+      ctx.closePath();
+      var wg = ctx.createLinearGradient(0, L.groundY - H * 0.06, 0, L.groundY + 170);
+      wg.addColorStop(0, "rgba(143,179,255,0.16)");
+      wg.addColorStop(0.35, "rgba(143,179,255,0.1)");
+      wg.addColorStop(1, "rgba(143,179,255,0)");
+      ctx.fillStyle = wg;
+      ctx.fill();
+      // the surface line
       ctx.strokeStyle = "#8fb3ff";
       ctx.lineWidth = 2.2;
       ctx.lineJoin = "round";
       ctx.beginPath();
-      for (var i2 = 0; i2 < RIP.pts; i2++) {
-        // gentle compression so the small trailing ripples stay visible next to the crater
-        var hv = h[i2], sh = (hv < 0 ? -1 : 1) * Math.pow(Math.abs(hv), 0.75);
-        var px = (i2 / (RIP.pts - 1)) * W, py = L.groundY - sh * scale;
-        if (i2 === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
+      for (var i4 = 0; i4 < RIP.pts; i4++) {
+        if (i4 === 0) ctx.moveTo(surf[i4][0], surf[i4][1]);
+        else ctx.lineTo(surf[i4][0], surf[i4][1]);
       }
       ctx.stroke();
     }
@@ -249,8 +266,13 @@
     if (gone < 1) {
       var rot = 0.25 * fu + 5.5 * fu * fu;
       ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, 0, W, L.groundY); // the ground swallows it
+      ctx.beginPath(); // the water swallows it: clip to everything above the moving surface
+      if (surf) {
+        ctx.moveTo(0, 0);
+        ctx.lineTo(W, 0);
+        for (var i5 = RIP.pts - 1; i5 >= 0; i5--) ctx.lineTo(surf[i5][0], surf[i5][1]);
+        ctx.closePath();
+      } else ctx.rect(0, 0, W, L.groundY);
       ctx.clip();
       R.drawApple(ctx, L.ax, ay + gone * L.k * 40, L.k, rot, (morph === undefined ? 1 : morph) * (1 - gone), u > IMPACT ? 1 : 0);
       ctx.restore();
