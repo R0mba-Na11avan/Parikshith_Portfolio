@@ -17,6 +17,7 @@ const PARTICLE_VS = `#version 300 es
 in vec4 aP; // radius, start angle, trail length (rad), brightness
 uniform float uTime;
 uniform float uROut;
+uniform float uScale;
 out float vB;
 void main() {
   // 12 vertices per streak = 6 line segments: vertex k sits at trail point (k+1)/2 of 0..6.
@@ -24,7 +25,7 @@ void main() {
   float w = 2.2 / pow(aP.x, 1.5);               // Keplerian: inner streaks orbit faster
   float a = aP.y + w * uTime - aP.z * f;         // head at f = 0, trail behind it
   gl_Position = vec4(aP.x * vec2(cos(a), sin(a)) / uROut, 0.0, 1.0);
-  vB = aP.w * pow(1.0 - f, 1.4);
+  vB = aP.w * pow(1.0 - f, 1.4) * uScale;
 }`;
 
 const PARTICLE_FS = `#version 300 es
@@ -65,6 +66,7 @@ vec4 disk(vec3 p, vec3 rd, float travel, float extraLod) {
   float k = exp2(extraLod) / (2.0 * ROUT);
   vec2 dx = v * along * k, dy = vec2(-v.y, v.x) * across * k;
   float dens = textureGrad(uDisk, uv, dx, dy).r * uGain;
+  if (!(dens > 0.0)) return vec4(0.0); // also rejects NaN
 
   // Relativistic beaming: the side moving toward us is brighter.
   vec3 vdir = vec3(-p.z, 0.0, p.x) / r;
@@ -131,7 +133,8 @@ void main() {
     vel = nvel;
   }
 
-  col = vec3(1.0) - exp(-col * 1.35);
+  if (any(isnan(col)) || any(isinf(col))) col = vec3(0.0);
+  col = vec3(1.0) - exp(-max(col, 0.0) * 1.35);
   col = pow(col, vec3(0.92));
   // Captured rays are the shadow: opaque black that hides the sky. Escaped rays carry only the
   // disk/jet light (premultiplied), so the sky canvas behind shows through.
@@ -146,6 +149,9 @@ const ORBIT_R = 17;
 const ORBIT_PERIOD = 90; // seconds per lap for the world stars
 const RIN = 2.6, ROUT = 13;
 const T0 = 14;
+// Streak brightness written into the 8-bit disk texture; small enough that the dense inner disk
+// doesn't clip at 1.0, large enough to stay above 8-bit quantization. The ray pass divides it back out.
+const PARTICLE_SCALE = 0.3;
 
 const TIERS = [
   { particles: 60000, tex: 2048, live: true },
@@ -276,7 +282,6 @@ export function mountBlackHole(root: HTMLElement): BlackHoleControl | null {
       const far = Math.max(0, Math.sin(a));
       const central = Math.max(0, 1 - Math.abs(p.x - 0.5) / 0.28);
       el.style.setProperty("--behind", (far * central).toFixed(3));
-      el.style.zIndex = Math.sin(a) > 0 ? "1" : "3";
       if (trail) {
         const color = getComputedStyle(el).getPropertyValue("--c").trim() || "#fff";
         const steps = 36;
@@ -319,7 +324,6 @@ export function mountBlackHole(root: HTMLElement): BlackHoleControl | null {
     root.classList.add("nogl");
     return null;
   }
-  const floatTarget = !!gl.getExtension("EXT_color_buffer_float");
   const aniso = gl.getExtension("EXT_texture_filter_anisotropic");
 
   let rayProg: WebGLProgram, partProg: WebGLProgram;
@@ -355,7 +359,11 @@ export function mountBlackHole(root: HTMLElement): BlackHoleControl | null {
     gain: gl.getUniformLocation(rayProg, "uGain"),
     spin: gl.getUniformLocation(rayProg, "uSpin"),
   };
-  const part = { time: gl.getUniformLocation(partProg, "uTime"), rout: gl.getUniformLocation(partProg, "uROut") };
+  const part = {
+    time: gl.getUniformLocation(partProg, "uTime"),
+    rout: gl.getUniformLocation(partProg, "uROut"),
+    scale: gl.getUniformLocation(partProg, "uScale"),
+  };
 
   let tierIdx = 0;
   let tex: WebGLTexture | null = null, fbo: WebGLFramebuffer | null = null, texSize = 0, nParticles = 0;
@@ -376,7 +384,7 @@ export function mountBlackHole(root: HTMLElement): BlackHoleControl | null {
     tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
     const levels = Math.log2(texSize) + 1;
-    gl.texStorage2D(gl.TEXTURE_2D, levels, floatTarget ? gl.RGBA16F : gl.RGBA8, texSize, texSize);
+    gl.texStorage2D(gl.TEXTURE_2D, levels, gl.RGBA8, texSize, texSize);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(16, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
@@ -400,6 +408,7 @@ export function mountBlackHole(root: HTMLElement): BlackHoleControl | null {
     gl.useProgram(partProg);
     gl.uniform1f(part.time, t);
     gl.uniform1f(part.rout, ROUT);
+    gl.uniform1f(part.scale, PARTICLE_SCALE);
     gl.bindVertexArray(partVao);
     gl.drawArraysInstanced(gl.LINES, 0, 12, nParticles);
     gl.disable(gl.BLEND);
@@ -426,7 +435,7 @@ export function mountBlackHole(root: HTMLElement): BlackHoleControl | null {
   setTier(0);
 
   // 1px streaks: per-texel density scales with 1/texSize and with particle count; normalize both.
-  const gainFor = () => (floatTarget ? 1.9 : 2.2) * (texSize / 2048) * (60000 / nParticles);
+  const gainFor = () => (2.2 / PARTICLE_SCALE) * (texSize / 2048) * (60000 / nParticles);
 
   const draw = (t: number) => {
     if (TIERS[tierIdx].live) renderDisk(t);

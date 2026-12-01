@@ -15,7 +15,7 @@ const END_ELEV = 8.5;
 const SEEN_KEY = "hub-seen";
 const CHAPTERS = [0, 0.3, 0.48, 0.64, 0.8, 1];
 const N_STARS = 42;
-const K_MIN = 7; // harmonics never drop below a soft human shape
+const K_MIN = 2; // down to the base harmonic (center + one circle): the stars ride a plain ellipse, then collapse
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const seg = (p: number, a: number, b: number) => clamp((p - a) / (b - a));
@@ -112,13 +112,14 @@ export function mountHub(section: HTMLElement) {
     const cx = W / 2, cy = H / 2;
     const slide = smooth(seg(p, 0.16, 0.32));
     const rect = {
-      x: lerp(photoRect.x, cx - photoRect.w / 2, slide),
-      y: lerp(photoRect.y, cy - photoRect.h / 2, slide),
+      // land with the outline's center of mass (its DC Fourier term) on screen center
+      x: lerp(photoRect.x, cx - C[0][1] * photoRect.w, slide),
+      y: lerp(photoRect.y, cy - C[0][2] * photoRect.h, slide),
       w: photoRect.w,
       h: photoRect.h,
     };
     const S = (nx: number, ny: number): [number, number] => [rect.x + nx * rect.w, rect.y + ny * rect.h];
-    const K = Math.round(Math.exp(lerp(Math.log(C.length), Math.log(K_MIN), smooth(seg(p, 0.32, 0.44)))));
+    const K = Math.max(K_MIN, Math.round(Math.exp(lerp(Math.log(C.length), Math.log(K_MIN), smooth(seg(p, 0.32, 0.46))))));
 
     // 1. Outline, traced by the epicycle arm.
     const trace = seg(p, 0.08, 0.28);
