@@ -40,9 +40,6 @@
   cursor: default;
   outline: none;
 }
-.chart .pt .mark {
-  transition: r 0.15s, stroke-width 0.15s;
-}
 .chart .pt .val {
   opacity: 0;
   transition: opacity 0.15s;

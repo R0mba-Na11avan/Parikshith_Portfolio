@@ -60,6 +60,7 @@ const pos = (deg: number) => {
     <circle cx={cx} cy={cy} r="88" fill="#fff" opacity="0.9" filter="url(#soft)" />
     <circle cx={cx} cy={cy} r="84" fill="#000" />
     <circle class="ring" cx={cx} cy={cy} r="86" fill="none" stroke="#fff" stroke-width="1.6" />
+    <circle class="ring-glow" cx={cx} cy={cy} r="87" fill="none" stroke="#fff" stroke-width="4" filter="url(#soft)" />
   </a>
 
   <!-- near side of the disk, in front of the shadow -->
@@ -105,12 +106,13 @@ const pos = (deg: number) => {
   .core {
     cursor: pointer;
   }
-  .core .ring {
-    transition: stroke-width 0.3s;
+  .core .ring-glow {
+    opacity: 0;
+    transition: opacity 0.3s;
   }
-  .core:hover .ring,
-  .core:focus-visible .ring {
-    stroke-width: 4;
+  .core:hover .ring-glow,
+  .core:focus-visible .ring-glow {
+    opacity: 1;
   }
   .core-label {
     font-family: var(--font-display);
