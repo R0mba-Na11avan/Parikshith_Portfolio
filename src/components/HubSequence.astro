@@ -5,14 +5,13 @@
 // Without JS or with reduced motion, it's a plain photo intro followed by the static black hole.
 import { Image } from "astro:assets";
 import BlackHoleGL from "./BlackHoleGL.astro";
-import Starfield from "./Starfield.astro";
 import cutout from "../assets/hero-cutout.png";
 import { site } from "../data/site";
 ---
 
 <section class="hub" data-hub aria-label="Introduction">
   <div class="stage">
-    <Starfield />
+    <canvas class="sky" aria-hidden="true"></canvas>
     <div class="intro">
       <p class="label">Portfolio</p>
       <h1 class="display"><span>Parikshith</span><span>Venkataraghavan</span></h1>
@@ -31,7 +30,9 @@ import { site } from "../data/site";
 </section>
 
 <script>
+  import { mountSky } from "../scripts/sky";
   import { mountHub } from "../scripts/hubsequence";
+  for (const c of document.querySelectorAll<HTMLCanvasElement>(".hub .sky")) mountSky(c);
   for (const el of document.querySelectorAll<HTMLElement>("[data-hub]")) mountHub(el);
 </script>
 
@@ -70,6 +71,14 @@ import { site } from "../data/site";
     position: relative;
     height: clamp(440px, 54vw, 780px);
     margin-inline: calc(-1 * var(--gutter));
+  }
+  .sky {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    pointer-events: none;
   }
   .fx,
   .hint,
@@ -143,10 +152,14 @@ import { site } from "../data/site";
   .hub:global(.seq:not(.orbit-ready)) .bhwrap {
     pointer-events: none;
   }
-  .hub:global(.seq) .bhwrap :global(.world),
+  .hub:global(.seq) .bhwrap :global(.world) {
+    opacity: calc(var(--worlds, 0) * (1 - 0.6 * var(--behind, 0)));
+  }
   .hub:global(.seq) .bhwrap :global(.hole-label) {
-    opacity: var(--worlds, 0);
-    transition: none;
+    opacity: calc(var(--worlds, 0) * 0.35);
+  }
+  .hub:global(.seq.orbit-ready) .bhwrap :global(.hole:hover .hole-label) {
+    opacity: 1;
   }
   .hub:global(.seq) .hint {
     display: block;

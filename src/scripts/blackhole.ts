@@ -48,12 +48,6 @@ out vec4 outColor;
 const float RIN = 2.6;
 const float ROUT = 13.0;
 
-float hash12(vec2 p) {
-  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-  p3 += dot(p3, p3.yzx + 33.33);
-  return fract((p3.x + p3.y) * p3.z);
-}
-
 vec4 disk(vec3 p, vec3 rd, float travel, float extraLod) {
   float r = length(p.xz);
   if (r < RIN * 0.9 || r > ROUT) return vec4(0.0);
@@ -79,26 +73,6 @@ vec4 disk(vec3 p, vec3 rd, float travel, float extraLod) {
   dens *= mix(1.0, D * D * D, 0.5);
 
   return vec4(vec3(1.0, 0.985, 0.96) * dens, clamp(dens * 0.85, 0.0, 0.97));
-}
-
-vec3 stars(vec3 d) {
-  vec2 uv = vec2(atan(d.z, d.x), asin(clamp(d.y, -1.0, 1.0)));
-  vec3 c = vec3(0.0);
-  for (int k = 0; k < 2; k++) {
-    float sc = k == 0 ? 90.0 : 230.0;
-    vec2 g = uv * sc;
-    vec2 id = floor(g);
-    vec2 f = fract(g) - 0.5;
-    float h = hash12(id + float(k) * 17.0);
-    float thr = k == 0 ? 0.972 : 0.986;
-    if (h > thr) {
-      vec2 off = vec2(hash12(id + 3.1), hash12(id + 7.7)) - 0.5;
-      float dd = length(f - off * 0.6);
-      float b = (h - thr) / (1.0 - thr);
-      c += vec3(smoothstep(0.16, 0.0, dd)) * (0.25 + 1.4 * b * b) * (k == 0 ? 1.0 : 0.55);
-    }
-  }
-  return c;
 }
 
 void main() {
@@ -157,13 +131,12 @@ void main() {
     vel = nvel;
   }
 
-  if (escaped) col += trans * stars(normalize(vel));
-
   col = vec3(1.0) - exp(-col * 1.35);
   col = pow(col, vec3(0.92));
-  vec2 q = gl_FragCoord.xy / uRes - 0.5;
-  col *= 1.0 - 0.35 * dot(q, q);
-  outColor = vec4(col, 1.0);
+  // Captured rays are the shadow: opaque black that hides the sky. Escaped rays carry only the
+  // disk/jet light (premultiplied), so the sky canvas behind shows through.
+  float a = escaped ? clamp(max(col.r, max(col.g, col.b)) * 1.2 + (1.0 - trans) * 0.9, 0.0, 1.0) : 1.0;
+  outColor = vec4(col, a);
 }`;
 
 export const DEFAULT_ELEV_DEG = 8.5;
@@ -341,7 +314,7 @@ export function mountBlackHole(root: HTMLElement): BlackHoleControl | null {
   new ResizeObserver(layout).observe(root);
 
   // ---------- WebGL setup ----------
-  const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
+  const gl = canvas.getContext("webgl2", { antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: "high-performance" });
   if (!gl) {
     root.classList.add("nogl");
     return null;
@@ -472,6 +445,8 @@ export function mountBlackHole(root: HTMLElement): BlackHoleControl | null {
     gl.uniform1f(ray.roll, ROLL);
     gl.uniform1f(ray.gain, gainFor());
     gl.uniform1f(ray.spin, TIERS[tierIdx].live ? 0 : -(t - T0) * 0.05);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (glow && glowCanvas) {
       glow.globalCompositeOperation = "copy";
