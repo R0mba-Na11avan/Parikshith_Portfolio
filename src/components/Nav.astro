@@ -34,7 +34,10 @@ const path = localPath(Astro.url.pathname);
           ))
         }
         <li>
-          <a href={url("/cv/")} class:list={["display", "cv", { active: path.startsWith("/cv") }]} aria-current={path.startsWith("/cv") ? "page" : undefined}>CV</a>
+          <a href={url("/cv/")} class:list={["display", { active: path.startsWith("/cv") }]} aria-current={path.startsWith("/cv") ? "page" : undefined}>
+            <span class="hole-dot" aria-hidden="true" />
+            CV
+          </a>
         </li>
       </ul>
     </nav>
@@ -103,14 +106,15 @@ const path = localPath(Astro.url.pathname);
     background: var(--dot);
     box-shadow: 0 0 6px var(--dot);
   }
-  .cv {
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    padding: 6px 12px;
-  }
-  .cv:hover,
-  .cv.active {
-    border-color: var(--fg-strong);
+  /* CV's marker is a tiny black hole: a dark core with a bright photon ring */
+  .hole-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--bg);
+    box-shadow:
+      0 0 0 1.5px var(--fg-strong),
+      0 0 6px 1px color-mix(in srgb, var(--fg-strong) 55%, transparent);
   }
   @media (max-width: 640px) {
     .name {
@@ -122,9 +126,6 @@ const path = localPath(Astro.url.pathname);
     }
     .dot {
       display: none;
-    }
-    .cv {
-      padding: 5px 9px;
     }
   }
 </style>
