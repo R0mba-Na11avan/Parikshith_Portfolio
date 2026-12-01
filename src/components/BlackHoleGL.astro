@@ -2,6 +2,7 @@
 // Ray-traced black hole over a live particle disk, with the three worlds orbiting it as stars.
 // The center links to /cv. Rendering lives in ../scripts/blackhole.ts; this file is markup,
 // overlay and the no-WebGL fallback.
+import { getCollection } from "astro:content";
 import { worlds } from "../data/site";
 import { url } from "../lib/url";
 
@@ -14,6 +15,12 @@ interface Props {
   fill?: boolean;
 }
 const { elev, active = true, fill = false } = Astro.props;
+
+// Real software project names for the "compile" transition (featured first, like the memory map).
+const symbols = (await getCollection("projects", (e) => e.data.world === "software"))
+  .sort((a, b) => Number(b.data.featured) - Number(a.data.featured) || a.data.order - b.data.order)
+  .map((e) => e.id.split("/").pop()!.replace(/-/g, "_"))
+  .join(",");
 
 // all three share one orbit (radius in Schwarzschild radii), spaced around it
 const orbiters = [
@@ -29,13 +36,21 @@ const orbiters = [
   <canvas class="trails" aria-hidden="true"></canvas>
   <div class="fallback" aria-hidden="true"></div>
 
-  <a class="hole" href={url("/cv/")} aria-label="CV: the black hole at the center">
+  <a class="hole" href={url("/cv/")} data-transition="cv" aria-label="CV: the black hole at the center">
     <span class="hole-label">CV</span>
   </a>
 
   {
     orbiters.map(({ key, angle, r }) => (
-      <a class="world" href={worlds[key].href} data-angle={angle} data-r={r} style={`--c:${worlds[key].color}`}>
+      <a
+        class="world"
+        href={worlds[key].href}
+        data-transition={key}
+        data-symbols={key === "software" ? symbols : undefined}
+        data-angle={angle}
+        data-r={r}
+        style={`--c:${worlds[key].color}`}
+      >
         <span class="star" aria-hidden="true" />
         <span class="name">{worlds[key].label}</span>
       </a>
@@ -45,7 +60,11 @@ const orbiters = [
 
 <script>
   import { mountBlackHole } from "../scripts/blackhole";
-  for (const el of document.querySelectorAll<HTMLElement>("[data-bh]")) mountBlackHole(el);
+  import { mountTransitions } from "../scripts/transitions";
+  for (const el of document.querySelectorAll<HTMLElement>("[data-bh]")) {
+    mountBlackHole(el);
+    mountTransitions(el);
+  }
 </script>
 
 <style>

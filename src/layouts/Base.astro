@@ -38,6 +38,16 @@ const og = new URL(url(ogImage ?? `/og/${world}.png`), Astro.site);
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={og} />
     <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline>
+      // Arriving from a hub transition: play the short arrival (see .arriving in global.css).
+      try {
+        var w = sessionStorage.getItem("arrive");
+        if (w) {
+          sessionStorage.removeItem("arrive");
+          document.documentElement.classList.add("arriving");
+        }
+      } catch (e) {}
+    </script>
 
   </head>
   <body>
