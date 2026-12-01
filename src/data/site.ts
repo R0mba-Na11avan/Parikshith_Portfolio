@@ -1,3 +1,5 @@
+import { url } from "../lib/url";
+
 export const site = {
   name: "Parikshith Venkataraghavan",
   shortName: "Parikshith",
@@ -9,13 +11,14 @@ export const site = {
   linkedin: "https://www.linkedin.com/in/parikshith-venkataraghavan",
   // Split so the address never appears whole in the HTML source.
   emailParts: ["parik0107", "outlook.com"] as const,
+  // public path (unprefixed) so slot checks can find the file; link with url(site.cvPdf)
   cvPdf: "/parikshith-venkataraghavan-cv.pdf",
 };
 
 export const worlds = {
-  hardware: { label: "Hardware", href: "/hardware/", color: "var(--hw)" },
-  software: { label: "Software", href: "/software/", color: "var(--sw)" },
-  research: { label: "Research", href: "/research/", color: "var(--rs)" },
+  hardware: { label: "Hardware", href: url("/hardware/"), color: "var(--hw)" },
+  software: { label: "Software", href: url("/software/"), color: "var(--sw)" },
+  research: { label: "Research", href: url("/research/"), color: "var(--rs)" },
 } as const;
 
 export type World = keyof typeof worlds;

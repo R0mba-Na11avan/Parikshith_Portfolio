@@ -1,6 +1,7 @@
 ---
 // Simple world index used until the Phase 2 board / memory-map pages replace it.
 import type { CollectionEntry } from "astro:content";
+import { url } from "../lib/url";
 
 interface Props {
   items: CollectionEntry<"projects">[];
@@ -13,7 +14,7 @@ const { items, prefix } = Astro.props;
   {
     items.map((e, i) => (
       <li>
-        <a href={`/${e.data.world}/${e.id.split("/").pop()}/`}>
+        <a href={url(`/${e.data.world}/${e.id.split("/").pop()}/`)}>
           <span class="ref">{prefix(i)}</span>
           <span class="main">
             <span class="title">{e.data.title}</span>

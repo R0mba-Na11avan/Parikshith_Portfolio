@@ -5,6 +5,7 @@ import { getCollection } from "astro:content";
 import Base from "../../layouts/Base.astro";
 import Component from "../../components/Component.astro";
 import ModelViewer from "../../components/ModelViewer.astro";
+import { url } from "../../lib/url";
 
 const all = (await getCollection("projects", (e) => e.data.world === "hardware")).sort((a, b) => a.data.order - b.data.order);
 const featured = all.find((e) => e.data.featured);
@@ -42,7 +43,7 @@ const slug = (id: string) => id.split("/").pop();
                 </p>
                 <p>{featured.data.tldr}</p>
                 <p class="tools">{featured.data.tools.join(" · ")}</p>
-                <a class="btn" href={`/hardware/${slug(featured.id)}/`}>
+                <a class="btn" href={url(`/hardware/${slug(featured.id)}/`)}>
                   Open project →
                 </a>
               </div>
@@ -60,7 +61,7 @@ const slug = (id: string) => id.split("/").pop();
                 <h2 id="sys" class="display">{rover.data.title}</h2>
                 <p class="role">{rover.data.role} · built by TrickFire's subteams</p>
                 <p>{rover.data.summary}</p>
-                <a class="btn ghost" href={`/hardware/${slug(rover.id)}/`}>
+                <a class="btn ghost" href={url(`/hardware/${slug(rover.id)}/`)}>
                   See my role →
                 </a>
               </div>

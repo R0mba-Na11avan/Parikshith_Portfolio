@@ -1,16 +1,17 @@
 ---
 import { worlds, type World } from "../data/site";
+import { url, localPath } from "../lib/url";
 
 interface Props {
   world: World | "hub";
 }
 const { world } = Astro.props;
-const path = Astro.url.pathname;
+const path = localPath(Astro.url.pathname);
 ---
 
 <header class="nav">
   <div class="wrap row">
-    <a class="home display" href="/" aria-label="Home">
+    <a class="home display" href={url("/")} aria-label="Home">
       <span class="hole" aria-hidden="true"></span>
       <span class="name">Parikshith V.</span>
     </a>
@@ -33,7 +34,7 @@ const path = Astro.url.pathname;
           ))
         }
         <li>
-          <a href="/cv/" class:list={["display", "cv", { active: path.startsWith("/cv") }]} aria-current={path.startsWith("/cv") ? "page" : undefined}>CV</a>
+          <a href={url("/cv/")} class:list={["display", "cv", { active: path.startsWith("/cv") }]} aria-current={path.startsWith("/cv") ? "page" : undefined}>CV</a>
         </li>
       </ul>
     </nav>

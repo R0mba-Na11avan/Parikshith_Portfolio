@@ -3,6 +3,7 @@
 // lensed starfield) with the three worlds orbiting it. The center links to /cv.
 // Rendering lives in ../scripts/blackhole.ts; this file is markup, overlay and fallback.
 import { worlds } from "../data/site";
+import { url } from "../lib/url";
 
 const orbiters = [
   { key: "hardware", angle: 335 },
@@ -16,7 +17,7 @@ const orbiters = [
   <canvas class="glow" aria-hidden="true"></canvas>
   <div class="fallback" aria-hidden="true"></div>
 
-  <a class="hole" href="/cv/" aria-label="CV: the black hole at the center">
+  <a class="hole" href={url("/cv/")} aria-label="CV: the black hole at the center">
     <span class="hole-label">CV</span>
   </a>
 

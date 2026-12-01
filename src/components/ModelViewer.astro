@@ -2,6 +2,7 @@
 // 3D model slot. Filled (public/models/<file>.glb exists): interactive viewer everywhere.
 // Empty: dev shows a labeled procedural placeholder; production renders nothing.
 import { hasPublicFile, isDev } from "../lib/assets";
+import { url } from "../lib/url";
 
 interface Props {
   src: string;
@@ -15,7 +16,7 @@ const show = filled || isDev;
 
 {
   show && (
-    <figure class:list={["viewer", cls, { slot: !filled }]} data-viewer data-model={filled ? src : undefined} role="img" aria-label={alt}>
+    <figure class:list={["viewer", cls, { slot: !filled }]} data-viewer data-model={filled ? url(src) : undefined} role="img" aria-label={alt}>
       <canvas />
       <figcaption class="hint">{filled ? "Drag to rotate" : `Placeholder · drop public${src}`}</figcaption>
     </figure>

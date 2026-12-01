@@ -7,6 +7,7 @@ import TransformerDial from "../../components/charts/TransformerDial.astro";
 import SnnEnergyReward from "../../components/charts/SnnEnergyReward.astro";
 import EvVoltage from "../../components/charts/EvVoltage.astro";
 import { site } from "../../data/site";
+import { url } from "../../lib/url";
 
 const projects = (await getCollection("projects", (e) => e.data.world === "research")).sort((a, b) => a.data.order - b.data.order);
 const slug = (id: string) => id.split("/").pop()!;
@@ -56,7 +57,7 @@ let fig = 0;
       projects.map((e, i) => {
         const f = figures[slug(e.id)];
         if (f) fig++;
-        const href = `/research/${slug(e.id)}/`;
+        const href = url(`/research/${slug(e.id)}/`);
         return (
           <section class="entry" aria-labelledby={`p-${i}`}>
             <p class="proj ui">

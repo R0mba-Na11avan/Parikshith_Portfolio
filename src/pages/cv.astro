@@ -4,6 +4,7 @@ import Email from "../components/Email.astro";
 import { cv } from "../lib/cv";
 import { site } from "../data/site";
 import { hasPublicFile } from "../lib/assets";
+import { url } from "../lib/url";
 
 const hasPdf = hasPublicFile(site.cvPdf);
 
@@ -20,7 +21,7 @@ const isExternal = (href: string) => href.startsWith("http");
         <Email />
         <a href={site.github} rel="me">GitHub</a>
         <a href={site.linkedin} rel="me">LinkedIn</a>
-        {hasPdf && <a class="pdf" href={site.cvPdf} download>Download PDF</a>}
+        {hasPdf && <a class="pdf" href={url(site.cvPdf)} download>Download PDF</a>}
       </div>
     </header>
 
@@ -75,7 +76,7 @@ const isExternal = (href: string) => href.startsWith("http");
                 <ul class="links">
                   {x.links.map((l) => (
                     <li>
-                      <a href={l.href} rel={isExternal(l.href) ? "noopener" : undefined}>
+                      <a href={url(l.href)} rel={isExternal(l.href) ? "noopener" : undefined}>
                         {l.label}
                         <span aria-hidden="true">{isExternal(l.href) ? " ↗" : " →"}</span>
                       </a>
