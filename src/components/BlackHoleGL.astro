@@ -16,9 +16,14 @@ interface Props {
 }
 const { elev, active = true, fill = false } = Astro.props;
 
-// Real software project names for the "compile" transition (featured first, like the memory map).
+// Real software project names for the "compile" transition, in memory-map order: featured, .tools, .apps.
 const symbols = (await getCollection("projects", (e) => e.data.world === "software"))
-  .sort((a, b) => Number(b.data.featured) - Number(a.data.featured) || a.data.order - b.data.order)
+  .sort(
+    (a, b) =>
+      Number(b.data.featured) - Number(a.data.featured) ||
+      Number(a.data.zone !== "tools") - Number(b.data.zone !== "tools") ||
+      a.data.order - b.data.order,
+  )
   .map((e) => e.id.split("/").pop()!.replace(/-/g, "_"))
   .join(",");
 
