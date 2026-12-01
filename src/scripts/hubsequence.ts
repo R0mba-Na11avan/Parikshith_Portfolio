@@ -1,8 +1,10 @@
 // Hub scroll sequence. Scroll position inside the pinned section sets a target progress p in [0, 1];
 // the displayed progress glides toward it (so wheel steps don't jump), and when the visitor stops
 // between chapters the page auto-plays to the next chapter in the direction they were going. Any
-// wheel, touch, key or pointer input interrupts. Every visual is a pure function of progress, so
-// scrolling back plays it in reverse.
+// wheel, touch, key or pointer input interrupts. The Fourier part (up to FREE_END) never auto-plays,
+// so it can be paused anywhere; there the epicycles keep turning on the clock, tracing the outline
+// at whatever harmonic count the scroll left it. Everything else is a pure function of progress,
+// so scrolling back plays it in reverse.
 //
 // Story: photo → Fourier epicycles trace the outline → it slides to center and loses harmonics →
 // the outline becomes a constellation → gravity pulls the stars into one star → it swells,
@@ -20,6 +22,9 @@ const CHAPTERS = [0, 0.3, 0.48, 0.64, 0.8, 1];
 const STICK = 0.035;
 const END_STICK = 0.08;
 const N_STARS = 42;
+const FREE_END = 0.48; // no chapter autoplay before here: the Fourier drawing scrubs freely
+const LOOP_S = 14; // seconds per epicycle loop while idle
+const ARM_CIRCLES = 70;
 const K_MIN = 2; // down to the base harmonic (center + one circle): the stars ride a plain ellipse, then collapse
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -127,14 +132,17 @@ export function mountHub(section: HTMLElement) {
     const S = (nx: number, ny: number): [number, number] => [rect.x + nx * rect.w, rect.y + ny * rect.h];
     const K = Math.max(K_MIN, Math.round(Math.exp(lerp(Math.log(C.length), Math.log(K_MIN), smooth(seg(p, 0.32, 0.46))))));
 
-    // 1. Outline, traced by the epicycle arm.
+    // 1. Outline, traced by the epicycle arm. Scroll sets how much of the loop is drawn; the clock
+    // turns the arm, so the drawn stretch runs from t0 (moves with time only) to the arm's tip.
     const trace = seg(p, 0.08, 0.28);
+    const t0 = now / 1000 / LOOP_S;
+    const tip = t0 + trace;
     const outlineA = seg(p, 0.08, 0.1) * (1 - seg(p, 0.44, 0.5));
     if (outlineA > 0 && trace > 0) {
       const n = Math.max(2, Math.round(480 * trace));
       ctx.beginPath();
       for (let i = 0; i <= n; i++) {
-        const [x, y] = S(...point((i / n) * trace, K));
+        const [x, y] = S(...point(t0 + (i / n) * trace, K));
         i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
       }
       if (trace >= 1) ctx.closePath();
@@ -142,12 +150,13 @@ export function mountHub(section: HTMLElement) {
       ctx.lineWidth = 1.4;
       ctx.stroke();
     }
-    const armA = seg(p, 0.08, 0.11) * (1 - seg(p, 0.27, 0.31));
+    // The arm stays through the harmonic loss, dropping its smallest circles as K falls.
+    const armA = seg(p, 0.08, 0.11) * (1 - seg(p, 0.44, 0.5));
     if (armA > 0) {
       let x = 0, y = 0;
-      const w = 2 * Math.PI * trace;
+      const w = 2 * Math.PI * tip;
       ctx.lineWidth = 1;
-      for (let k = 0; k < 70; k++) {
+      for (let k = 0; k < Math.min(K, ARM_CIRCLES); k++) {
         const [f, re, im] = C[k];
         const r = Math.hypot(re, im) * rect.w;
         const [ox, oy] = S(x, y);
@@ -169,7 +178,14 @@ export function mountHub(section: HTMLElement) {
           ctx.stroke();
         }
       }
-      const [tx, ty] = S(x, y);
+      // the circles too small to draw still move the pen; join the last circle to the true tip
+      const [lx, ly] = S(x, y);
+      const [tx, ty] = S(...point(tip, K));
+      ctx.beginPath();
+      ctx.moveTo(lx, ly);
+      ctx.lineTo(tx, ty);
+      ctx.strokeStyle = `rgba(255,255,255,${0.35 * armA})`;
+      ctx.stroke();
       drawStar(ctx, tx, ty, 1.6, armA, 9);
     }
 
@@ -307,7 +323,7 @@ export function mountHub(section: HTMLElement) {
     const p = target();
     const resting = CHAPTERS.find((c) => Math.abs(c - p) < 0.004);
     if (resting !== undefined && !auto && now - lastUserScroll > 170) anchor = resting;
-    if (!auto && now - lastUserScroll > 170 && p > 0.001 && p < 0.999 && resting === undefined) {
+    if (!auto && now - lastUserScroll > 170 && p >= FREE_END && p < 0.999 && resting === undefined) {
       const stick = anchor === 1 ? END_STICK : STICK;
       const to = Math.abs(p - anchor) < stick ? anchor : nextChapter(p, dir);
       if (to !== undefined) {
