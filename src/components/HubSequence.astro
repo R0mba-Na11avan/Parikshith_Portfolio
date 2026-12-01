@@ -1,0 +1,218 @@
+---
+// The hub: a scroll-scrubbed sequence (never scroll-jacked). The stage pins while scrolling
+// drives progress: photo → Fourier-epicycle outline → harmonics drop → constellation → zoom into
+// one star → supernova → black hole tilts → the worlds settle into orbit.
+// Without JS or with reduced motion, it's a plain photo intro followed by the static black hole.
+import { Image } from "astro:assets";
+import BlackHoleGL from "./BlackHoleGL.astro";
+import Starfield from "./Starfield.astro";
+import cutout from "../assets/hero-cutout.png";
+import { site } from "../data/site";
+---
+
+<section class="hub" data-hub aria-label="Introduction">
+  <div class="stage">
+    <Starfield />
+    <div class="intro">
+      <p class="label">Portfolio</p>
+      <h1 class="display"><span>Parikshith</span><span>Venkataraghavan</span></h1>
+      <p class="lede">{site.oneLiner}</p>
+    </div>
+    <div class="photo">
+      <Image src={cutout} alt={`Portrait of ${site.name}`} widths={[480, 800, 1200]} sizes="(max-width: 860px) 80vw, 46vh" loading="eager" fetchpriority="high" />
+    </div>
+    <canvas class="fx" aria-hidden="true"></canvas>
+    <div class="bhwrap">
+      <BlackHoleGL fill elev={1.5} active={false} />
+    </div>
+    <p class="hint label" aria-hidden="true">Scroll</p>
+    <button class="skip label" type="button">Skip intro ↓</button>
+  </div>
+</section>
+
+<script>
+  import { mountHub } from "../scripts/hubsequence";
+  for (const el of document.querySelectorAll<HTMLElement>("[data-hub]")) mountHub(el);
+</script>
+
+<style>
+  /* ---------- static layout (no JS / reduced motion) ---------- */
+  .hub {
+    position: relative;
+  }
+  .stage {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: center;
+    gap: clamp(24px, 5vw, 72px);
+    max-width: var(--wide);
+    margin: 0 auto;
+    padding: 48px var(--gutter) 0;
+    isolation: isolate;
+  }
+  .intro {
+    grid-column: 2;
+    grid-row: 1;
+    container-type: inline-size;
+  }
+  .photo {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .photo :global(img) {
+    width: 100%;
+    height: auto;
+    filter: grayscale(1) contrast(1.15) brightness(0.95);
+  }
+  .bhwrap {
+    grid-column: 1 / -1;
+    position: relative;
+    height: clamp(440px, 54vw, 780px);
+    margin-inline: calc(-1 * var(--gutter));
+  }
+  .fx,
+  .hint,
+  .skip {
+    display: none;
+  }
+  h1 {
+    margin: 0.4em 0 0.55em;
+    font-size: min(3.1rem, 6.1cqi);
+    line-height: 1.18;
+  }
+  h1 span {
+    display: block;
+  }
+  .lede {
+    color: #b9b9b9;
+    font-size: clamp(1rem, 1.6vw, 1.15rem);
+    max-width: 46ch;
+  }
+
+  /* ---------- pinned sequence (JS adds .seq) ---------- */
+  .hub:global(.seq) {
+    height: 520vh;
+  }
+  .hub:global(.seq) .stage {
+    position: sticky;
+    top: 0;
+    display: block;
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    padding: 0;
+    overflow: hidden;
+  }
+  .hub:global(.seq) .intro {
+    position: absolute;
+    left: max(var(--gutter), calc((100vw - var(--wide)) / 2 + var(--gutter)));
+    top: 50%;
+    width: min(44vw, 560px);
+    transform: translateY(calc(-50% - var(--intro-shift, 0px)));
+    opacity: var(--intro, 1);
+    z-index: 3;
+  }
+  .hub:global(.seq) .photo {
+    position: absolute;
+    right: max(var(--gutter), calc((100vw - var(--wide)) / 2 + var(--gutter)));
+    top: 50%;
+    width: min(46vh, 44vw);
+    aspect-ratio: 1;
+    transform: translateY(-46%);
+    opacity: var(--photo, 1);
+    z-index: 1;
+  }
+  .hub:global(.seq) .fx {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .hub:global(.seq) .bhwrap {
+    position: absolute;
+    inset: 0;
+    height: auto;
+    margin: 0;
+    opacity: var(--bh, 0);
+    z-index: 4;
+  }
+  .hub:global(.seq:not(.orbit-ready)) .bhwrap {
+    pointer-events: none;
+  }
+  .hub:global(.seq) .bhwrap :global(.world),
+  .hub:global(.seq) .bhwrap :global(.hole-label) {
+    opacity: var(--worlds, 0);
+    transition: none;
+  }
+  .hub:global(.seq) .hint {
+    display: block;
+    position: absolute;
+    left: 50%;
+    bottom: 28px;
+    transform: translateX(-50%);
+    opacity: var(--hint, 1);
+    z-index: 5;
+    animation: bob 1.8s ease-in-out infinite alternate;
+  }
+  .hub:global(.seq) .skip {
+    display: block;
+    position: absolute;
+    right: var(--gutter);
+    bottom: 24px;
+    z-index: 6;
+    padding: 8px 14px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.5);
+    color: var(--fg);
+    cursor: pointer;
+    opacity: var(--skip, 1);
+    transition: border-color 0.2s;
+  }
+  .hub:global(.seq) .skip:hover {
+    border-color: var(--fg-strong);
+  }
+  .hub:global(.seq.orbit-ready) .skip,
+  .hub:global(.seq.orbit-ready) .hint {
+    visibility: hidden;
+  }
+  @keyframes bob {
+    to {
+      transform: translate(-50%, 5px);
+    }
+  }
+
+  @media (max-width: 860px) {
+    .stage {
+      grid-template-columns: 1fr;
+    }
+    .intro,
+    .photo {
+      grid-column: 1;
+      grid-row: auto;
+    }
+    .photo {
+      max-width: 360px;
+      margin-inline: auto;
+    }
+    .hub:global(.seq) .intro {
+      left: var(--gutter);
+      right: var(--gutter);
+      top: 84px;
+      width: auto;
+      transform: translateY(calc(-1 * var(--intro-shift, 0px)));
+    }
+    .hub:global(.seq) .photo {
+      left: 50%;
+      right: auto;
+      top: auto;
+      bottom: 64px;
+      width: min(72vw, 46vh);
+      transform: translateX(-50%);
+    }
+  }
+</style>

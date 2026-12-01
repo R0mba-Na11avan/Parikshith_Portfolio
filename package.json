@@ -8,7 +8,8 @@
     "preview": "astro preview",
     "verify": "node scripts/verify-markers.mjs",
     "assets": "node scripts/assets.mjs",
-    "model": "node scripts/add-model.mjs"
+    "model": "node scripts/add-model.mjs",
+    "hero:photo": "python scripts/hero_photo.py"
   },
   "dependencies": {
     "@astrojs/mdx": "5.0.6",

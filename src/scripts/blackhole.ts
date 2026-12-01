@@ -54,7 +54,8 @@ float streaks(float r, float a) {
   return s;
 }
 
-vec4 disk(vec3 p, vec3 rd) {
+// lod = 1 for the direct image, 0 for lensed images squeezed into a few pixels (else they alias).
+vec4 disk(vec3 p, vec3 rd, float lod) {
   float r = length(p.xz);
   if (r < RIN || r > ROUT) return vec4(0.0);
   float phi = atan(p.z, p.x);
@@ -64,6 +65,7 @@ vec4 disk(vec3 p, vec3 rd) {
   float t1 = mod(uTime, P), t2 = mod(uTime + P * 0.5, P);
   float k = abs(t1 / P - 0.5) * 2.0;
   float n = mix(streaks(r, phi - w * t1), streaks(r, phi - w * t2 + 2.0), k);
+  n = mix(0.5, n, lod);
   n = pow(clamp(n, 0.0, 1.0), 2.6) * 3.2;
 
   float prof = smoothstep(RIN, RIN + 0.35, r) * pow(RIN / r, 1.9) * smoothstep(ROUT, ROUT - 6.0, r);
@@ -119,6 +121,7 @@ void main() {
   vec3 col = vec3(0.0);
   float trans = 1.0;
   bool escaped = false;
+  int hits = 0;
 
   for (int i = 0; i < 520; i++) {
     float r2 = dot(pos, pos);
@@ -133,7 +136,8 @@ void main() {
 
     if (pos.y * npos.y < 0.0) {
       float t = pos.y / (pos.y - npos.y);
-      vec4 d = disk(mix(pos, npos, t), normalize(nvel));
+      vec4 d = disk(mix(pos, npos, t), normalize(nvel), hits == 0 ? 1.0 : 0.0);
+      hits++;
       col += trans * d.rgb;
       trans *= 1.0 - d.a;
       if (trans < 0.02) break;
@@ -162,7 +166,7 @@ void main() {
   outColor = vec4(col, 1.0);
 }`;
 
-const ELEV = (8.5 * Math.PI) / 180;
+export const DEFAULT_ELEV_DEG = 8.5;
 const DIST = 30;
 const ROLL = 0.13;
 const ORBIT_R = 17;
@@ -176,15 +180,15 @@ const norm = (a: V3): V3 => {
   return [a[0] / l, a[1] / l, a[2] / l];
 };
 
-function camera(aspect: number) {
-  const cam: V3 = [0, DIST * Math.sin(ELEV), -DIST * Math.cos(ELEV)];
+function camera(aspect: number, elev: number) {
+  const cam: V3 = [0, DIST * Math.sin(elev), -DIST * Math.cos(elev)];
   const tx = Math.max(0.8, 0.44 * aspect);
   return { cam, tan: [tx, tx / aspect] as [number, number] };
 }
 
 // Same camera as the shader, without lensing: where a point in the disk plane lands on screen (0..1).
-function project(p: V3, aspect: number) {
-  const { cam, tan } = camera(aspect);
+function project(p: V3, aspect: number, elev: number) {
+  const { cam, tan } = camera(aspect, elev);
   const fwd = norm(sub([0, 0, 0], cam));
   const right = norm(cross(fwd, [0, 1, 0]));
   const up = cross(right, fwd);
@@ -207,7 +211,16 @@ function compile(gl: WebGL2RenderingContext, type: number, src: string) {
   return s;
 }
 
-export function mountBlackHole(root: HTMLElement) {
+export interface BlackHoleControl {
+  /** Camera elevation above the disk plane, degrees (0 = edge-on, 90 = top-down). */
+  setElevation(deg: number): void;
+  /** Stop rendering while hidden (e.g. before the hub sequence reveals it). */
+  setActive(on: boolean): void;
+}
+
+export function mountBlackHole(root: HTMLElement): BlackHoleControl | null {
+  let elev = (Number(root.dataset.elev ?? DEFAULT_ELEV_DEG) * Math.PI) / 180;
+  let active = root.dataset.active !== "false";
   const canvas = root.querySelector<HTMLCanvasElement>("canvas:not(.glow)")!;
   const glowCanvas = root.querySelector<HTMLCanvasElement>("canvas.glow");
   const glow = glowCanvas?.getContext("2d") ?? null;
@@ -220,12 +233,12 @@ export function mountBlackHole(root: HTMLElement) {
     const aspect = w / h;
     for (const el of orbiters) {
       const a = (Number(el.dataset.angle) * Math.PI) / 180;
-      const p = project([ORBIT_R * Math.cos(a), 0, ORBIT_R * Math.sin(a)], aspect);
+      const p = project([ORBIT_R * Math.cos(a), 0, ORBIT_R * Math.sin(a)], aspect, elev);
       el.style.setProperty("--x", `${(p.x * 100).toFixed(2)}%`);
       el.style.setProperty("--y", `${(p.y * 100).toFixed(2)}%`);
     }
     // Shadow radius: critical impact parameter b = 3√3/2 ≈ 2.6 Rs, seen from DIST.
-    const { tan } = camera(aspect);
+    const { tan } = camera(aspect, elev);
     const shadow = (2.6 / DIST / tan[1]) * h;
     hole.style.setProperty("--hole", `${Math.round(shadow * 1.1)}px`);
   };
@@ -235,7 +248,7 @@ export function mountBlackHole(root: HTMLElement) {
   const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
   if (!gl) {
     root.classList.add("nogl");
-    return;
+    return null;
   }
 
   let prog: WebGLProgram;
@@ -248,7 +261,7 @@ export function mountBlackHole(root: HTMLElement) {
   } catch (e) {
     console.warn("Black hole shader failed, using fallback.", e);
     root.classList.add("nogl");
-    return;
+    return null;
   }
   gl.useProgram(prog);
 
@@ -287,7 +300,7 @@ export function mountBlackHole(root: HTMLElement) {
 
   const draw = (t: number) => {
     const aspect = root.clientWidth / root.clientHeight;
-    const { cam, tan } = camera(aspect);
+    const { cam, tan } = camera(aspect, elev);
     gl.uniform2f(u.res, canvas.width, canvas.height);
     gl.uniform1f(u.time, t);
     gl.uniform3f(u.cam, cam[0], cam[1], cam[2]);
@@ -307,7 +320,21 @@ export function mountBlackHole(root: HTMLElement) {
   const T0 = 14; // start mid-cycle so the first frame already looks settled
   draw(T0);
   requestAnimationFrame(() => root.classList.add("ready"));
-  if (reduced) return;
+
+  let clock = T0;
+  const control: BlackHoleControl = {
+    setElevation(deg) {
+      elev = (Math.max(0.5, Math.min(89, deg)) * Math.PI) / 180;
+      layout();
+      if (reduced) draw(clock);
+    },
+    setActive(on) {
+      active = on;
+    },
+  };
+  (root as HTMLElement & { bh?: BlackHoleControl }).bh = control;
+  root.dispatchEvent(new CustomEvent("bh:ready", { detail: control }));
+  if (reduced) return control;
 
   let visible = true;
   new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(root);
@@ -315,9 +342,10 @@ export function mountBlackHole(root: HTMLElement) {
   let last = 0, slowFrames = 0, frames = 0;
   const loop = (now: number) => {
     requestAnimationFrame(loop);
-    if (!visible || document.hidden || now - last < 33) return;
+    if (!active || !visible || document.hidden || now - last < 33) return;
     const t0 = performance.now();
-    draw(T0 + (now - start) / 1000);
+    clock = T0 + (now - start) / 1000;
+    draw(clock);
     last = now;
     if (frames >= 60) return;
     gl.finish();
@@ -329,4 +357,5 @@ export function mountBlackHole(root: HTMLElement) {
     }
   };
   requestAnimationFrame(loop);
+  return control;
 }

@@ -22,6 +22,7 @@ pnpm build      # production build into dist/
 | Add a 3D model | `pnpm model <export.glb or .obj> <slug>` then set `hero.model` (below) |
 | Add a card image | put it in `public/img/`, set `hero.poster: /img/<file>` |
 | Public CV PDF | `public/parikshith-venkataraghavan-cv.pdf` (no phone, no location) |
+| Change the hub photo | `pnpm hero:photo <photo.jpg>` (needs `pip install "rembg[cpu]" opencv-python-headless`), then rebuild |
 | See empty asset slots | `pnpm assets` |
 | See unverified claims | `pnpm verify` |
 

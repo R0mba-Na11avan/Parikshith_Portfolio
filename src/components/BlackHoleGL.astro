@@ -3,6 +3,16 @@
 // lensed starfield) with the three worlds orbiting it. The center links to /cv.
 // Rendering lives in ../scripts/blackhole.ts; this file is markup, overlay and fallback.
 import { worlds } from "../data/site";
+
+interface Props {
+  /** starting camera elevation in degrees (the hub sequence animates it) */
+  elev?: number;
+  /** false: don't render until a controller activates it */
+  active?: boolean;
+  /** fill the parent instead of using its own height and edge fade */
+  fill?: boolean;
+}
+const { elev, active = true, fill = false } = Astro.props;
 import { url } from "../lib/url";
 
 const orbiters = [
@@ -12,7 +22,7 @@ const orbiters = [
 ] as const;
 ---
 
-<div class="bh" data-bh>
+<div class:list={["bh", { fill }]} data-bh data-elev={elev} data-active={active ? undefined : "false"}>
   <canvas aria-hidden="true"></canvas>
   <canvas class="glow" aria-hidden="true"></canvas>
   <div class="fallback" aria-hidden="true"></div>
@@ -45,6 +55,11 @@ const orbiters = [
     overflow: hidden;
     -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
     mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+  }
+  .bh.fill {
+    height: 100%;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
   canvas {
     position: absolute;
