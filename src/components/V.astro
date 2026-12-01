@@ -1,0 +1,7 @@
+---
+// [VERIFY] marker: wraps a drafted claim the owner has not checked yet.
+// Highlighted in `astro dev`, plain text in production builds. `pnpm verify` lists every use.
+const dev = import.meta.env.DEV;
+---
+
+{dev ? <mark class="verify" title="VERIFY: unchecked claim"><slot /></mark> : <slot />}

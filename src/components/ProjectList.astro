@@ -1,0 +1,91 @@
+---
+// Simple world index used until the Phase 2 board / memory-map pages replace it.
+import type { CollectionEntry } from "astro:content";
+
+interface Props {
+  items: CollectionEntry<"projects">[];
+  prefix: (i: number) => string;
+}
+const { items, prefix } = Astro.props;
+---
+
+<ol class="list">
+  {
+    items.map((e, i) => (
+      <li>
+        <a href={`/${e.data.world}/${e.id.split("/").pop()}/`}>
+          <span class="ref">{prefix(i)}</span>
+          <span class="main">
+            <span class="title">{e.data.title}</span>
+            <span class="sum">{e.data.summary}</span>
+          </span>
+          <span class="role">{e.data.role}</span>
+        </a>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
+  }
+  a {
+    display: grid;
+    grid-template-columns: 120px 1fr auto;
+    gap: 20px;
+    align-items: baseline;
+    padding: 22px 4px;
+    border-bottom: 1px solid var(--line);
+    text-decoration: none;
+    transition: background 0.2s;
+  }
+  a:hover {
+    background: var(--accent-soft);
+    color: inherit;
+  }
+  .ref {
+    font-family: var(--font-label);
+    font-weight: 500;
+    color: var(--accent);
+    letter-spacing: 0.06em;
+  }
+  :global([data-world="software"]) .ref {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+  }
+  .title {
+    display: block;
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-size: 0.95rem;
+    color: var(--fg-strong);
+  }
+  .sum {
+    display: block;
+    color: var(--muted);
+    margin-top: 6px;
+    font-size: 0.92rem;
+  }
+  .role {
+    font-size: 0.78rem;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 2px 10px;
+    white-space: nowrap;
+  }
+  @media (max-width: 640px) {
+    a {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+    .role {
+      justify-self: start;
+    }
+  }
+</style>

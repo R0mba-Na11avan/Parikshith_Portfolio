@@ -1,0 +1,90 @@
+# Single source of truth for /cv. Edit, commit, push: the page rebuilds.
+# `links` point at project pages on this site (path) or external URLs.
+
+education:
+  - school: University of Washington Bothell
+    degree: B.S. Electrical Engineering, Minor in Computer Science & Software Engineering
+    dates: 2024 – 2027 (expected)
+    gpa: "3.97"
+    honors:
+      - Dean's List every quarter
+      - Annual Dean's List 2024–25, 2025–26
+    coursework:
+      - Digital Circuits & Systems (B EE 271)
+      - Devices & Circuits I & II (B EE 331, 332)
+      - Microsystem Design (B EE 425)
+      - Continuous-Time Linear Systems (B EE 235)
+      - Circuit Theory (B EE 233)
+      - Probability & Statistics for Engineers
+      - Data Structures, Algorithms & Discrete Math (CSS 342)
+      - Multivariable Calculus, Differential Equations, Matrix Algebra
+
+experience:
+  - role: Chief Engineer
+    org: TrickFire Robotics (University Rover Challenge)
+    dates: 2025 – present
+    bullets:
+      - Promoted to Chief Engineer after leading 15+ electrical engineers; now run the whole organization alongside the President and VP.
+      - Own URC rules compliance across electrical, mechanical and software systems, and drive design reviews, production, manufacturing and the build schedule.
+      - Designing an ESP32-S3 CAN bus interpreter board (solo) with a web interface for live CAN logging, OTA updates and remote commands; advising the telemetry architecture for Mission Control's rover-to-operator link.
+    links:
+      - { label: "Rover", href: /hardware/trickfire-rover/ }
+      - { label: "CAN interpreter board", href: /hardware/can-interpreter-board/ }
+      - { label: "Schedule tool", href: "https://r0mba-na11avan.github.io/Trickfire_Gantt_Chart/" }
+
+  - role: Undergraduate Researcher
+    org: EV Penetration & Distribution Feeder Modeling, UW Bothell (directed research)
+    dates: Summer 2026
+    bullets:
+      - Modeled the IEEE 13-node test feeder in MATLAB/Simulink and implemented a backward-forward sweep power-flow solver for per-bus voltages and feeder loading across EV-charging penetration scenarios.
+      - Built a browser-based tool for interactive review of the results; wrote weekly technical reports on methodology, assumptions and findings.
+    links:
+      - { label: "Research summary", href: /research/ev-feeder-modeling/ }
+
+  - role: Undergraduate Researcher
+    org: NGC-LAB, UW Bothell (volunteer research)
+    dates: 2026 – present
+    bullets:
+      - Comparing spiking, feed-forward and recurrent networks on a shared reinforcement-learning benchmark under one training harness, so architecture is the only variable.
+      - Extended the work to converting a trained transformer into a fully spiking network without retraining, measuring accuracy retained and compute energy per token.
+    links:
+      - { label: "SNN vs ANN vs LSTM", href: /research/snn-comparison/ }
+      - { label: "Spiking transformer", href: /research/spiking-transformer/ }
+
+  - role: Full-Stack Developer
+    org: UWB Hacks
+    dates: 2024 – 2025
+    bullets:
+      - Built Dispatch, a trip-planning app (React/Vite, Python/Flask) with a Playwright scraper that turns open government airport data into structured JSON.
+      - Co-developed Tab Sniper, a Chrome extension published on the Chrome Web Store.
+    links:
+      - { label: "Tab Sniper", href: "https://chromewebstore.google.com/detail/tab-sniper/ehdaobjgkeigecnmmdokmbkgkclnlgop" }
+
+  - role: Team Member
+    org: Exothermic Robotics (VEX VRC)
+    dates: 2021 – 2024
+    bullets:
+      - Redesigned the intake and hanging mechanisms (50% faster hang, 90% fewer intake errors), helping the team reach VEX Worlds as Division Finalist and Create Award winner.
+
+awards:
+  - title: VEX Worlds Create Award
+    detail: Top 10 worldwide, with Division Finalist placement
+    year: "2024" # VERIFY: year of the Worlds award
+  - title: Annual Dean's List
+    detail: UW Bothell
+    year: "2024–25, 2025–26"
+
+skills:
+  - group: Electrical & Hardware
+    items: [PCB design (KiCad), ESP32, STM32, Arduino, ATtiny, Raspberry Pi, embedded C/C++, CAN, soldering, wiring harnesses, oscilloscope & bench instruments, LTspice]
+  - group: Software
+    items: [C, C++, Python, Java, C#, MATLAB/Simulink, PyTorch, Verilog, TypeScript, Playwright, Linux, Git] # VERIFY: Verilog + TypeScript added from repos
+  - group: Mechanical
+    items: [Autodesk Fusion 360, 3D printing] # VERIFY: 3D printing
+  - group: Languages
+    items: [English, Tamil]
+
+outside:
+  - Motorsport, F1 and sim racing on a Logitech G27.
+  - Aerodynamics experiments at home, visualizing airflow over die-cast model cars.
+  - Photography.

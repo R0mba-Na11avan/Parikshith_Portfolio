@@ -1,0 +1,58 @@
+---
+title: Converting a transformer into a spiking network without retraining
+world: research
+zone: neuromorphic
+role: Undergraduate researcher
+org: NGC-LAB, UW Bothell
+status: complete # VERIFY: phase 1 complete, phase 2 planned
+start: Sep 2026
+summary: A trained character-level transformer, converted stage by stage into a fully spiking network that runs on additions, keeps its accuracy within 1%.
+tldr: I trained a small transformer, then swapped its sublayers for spiking twins with the same weights, one stage at a time and with no retraining. The fully spiking model does zero multiply-accumulates, loses under 1% in validation loss, and uses about 62% of the original compute energy per token.
+tools: [Python, PyTorch]
+tags: [spiking neural networks, transformers, ANN-to-SNN conversion, energy]
+codeOnRequest: true
+order: 1
+---
+
+import Figure from "../../../components/Figure.astro";
+import TransformerDial from "../../../components/charts/TransformerDial.astro";
+
+## Question
+
+Spiking language models such as SpikeLLM and BrainTransformers promise to replace a transformer's expensive multiplications with cheap additions. I wanted to see that claim work end to end on a model small enough to study every piece of it. That includes attention, where *two activations* are multiplied together and there is no weight to fold a spike into.
+
+## Why additions
+
+A ternary spike is $-1$, $0$ or $+1$, so multiplying a weight by a spike becomes subtract, skip or add. No multiplier is needed. At 45 nm, an fp32 multiply-accumulate costs about $4.6\,\text{pJ}$ and an add about $0.9\,\text{pJ}$. A neuron that doesn't fire costs nothing.
+
+## Method
+
+I trained a 4-layer character-level transformer on Shakespeare (826K parameters, context 128). I then converted it in stages, with every stage keeping the trained weights:
+
+| Stage | What becomes spiking |
+|---|---|
+| S1 | feed-forward blocks |
+| S2 | + query, key, value and output projections |
+| S3 | + the attention products $QK^\top$ and $\text{softmax}\cdot V$ |
+| S4 | + the language-model head (fully spiking) |
+
+I measured each stage over 3 seeds for validation loss and a compute-only energy estimate per token. Softmax and LayerNorm stay non-spiking on purpose; they account for about 1.8% of the energy.
+
+## Results
+
+<Figure n={1} caption="The number of timesteps T works as an accuracy/energy dial for the fully spiking model (S4, calibrated thresholds). At T = 16 it costs 62% of the ANN's energy for +0.011 validation loss. Above T ≈ 26, the spiking model costs more than the original. Hover the points for values.">
+  <TransformerDial />
+</Figure>
+
+- **The whole transformer converts with under 1% accuracy loss.** At $T=16$ the fully spiking model reaches validation loss $1.503 \pm 0.010$, against $1.492 \pm 0.005$ for the ANN.
+- **Attention runs on additions.** S4 performs zero multiply-accumulates per token, down from 860,800.
+- **Calibration is essential.** With a single global threshold, S3 collapses to loss 2.62: queries and keys reach $|6.6|$ while the threshold is 1, so they clip. Per-layer calibrated thresholds fix it completely.
+- **The neuron from my earlier SNN project doesn't transfer.** Its hard reset and growing threshold give losses of 2.0–3.5 here, and in several stages they get *worse* as T grows. Switching to a subtract-reset neuron fixed it.
+
+## Honest limits
+
+The energy figures count compute only. Memory traffic is excluded, and on real chips it often dominates. The spiking network is simulated on a GPU, so its wall-clock time says nothing about hardware speed. The model is small, and softmax's share of the cost grows with the square of the context length.
+
+## Next
+
+Softmax-free (ReLU) attention, a swap to TinyStories for coherent English output, and an image-to-text version with a small ViT encoder.

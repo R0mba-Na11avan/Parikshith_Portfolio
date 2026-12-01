@@ -1,0 +1,64 @@
+/* Shared figure styling. Charts are server-rendered SVG; hover/focus reveals values. */
+.chart {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: var(--font-body);
+  color: var(--fg);
+}
+.chart .axis line,
+.chart .axis path {
+  stroke: var(--fg);
+  stroke-width: 1;
+}
+.chart .grid line {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.chart text {
+  fill: var(--fg);
+  font-size: 13px;
+}
+.chart .tick {
+  fill: var(--muted);
+  font-size: 12px;
+}
+.chart .axis-title {
+  font-size: 13px;
+  font-style: italic;
+}
+.chart .ref {
+  stroke: var(--muted);
+  stroke-dasharray: 4 4;
+  stroke-width: 1;
+}
+.chart .ref-label {
+  fill: var(--muted);
+  font-size: 12px;
+}
+.chart .pt {
+  cursor: default;
+  outline: none;
+}
+.chart .pt .mark {
+  transition: r 0.15s, stroke-width 0.15s;
+}
+.chart .pt .val {
+  opacity: 0;
+  transition: opacity 0.15s;
+  font-size: 12px;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 4px;
+}
+.chart .pt:hover .val,
+.chart .pt:focus .val {
+  opacity: 1;
+}
+.chart .pt:hover .mark,
+.chart .pt:focus .mark {
+  stroke-width: 3;
+}
+.chart .seed {
+  opacity: 0.45;
+}

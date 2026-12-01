@@ -1,0 +1,120 @@
+{
+ "n_seeds": 10,
+ "ci_level": 0.95,
+ "models": {
+  "ANN": {
+   "param_count": 450,
+   "final_reward_mean": 495.66999999999996,
+   "final_reward_ci_half_width": 9.795140515158252,
+   "solved_fraction": 0.7,
+   "energy_ops_per_step_mean": 384
+  },
+  "SNN": {
+   "param_count": 450,
+   "final_reward_mean": 378.66,
+   "final_reward_ci_half_width": 121.14792176408992,
+   "solved_fraction": 0.2,
+   "energy_ops_per_step_mean": 253.25380401367687
+  },
+  "LSTM": {
+   "param_count": 18050,
+   "final_reward_mean": 390.72999999999996,
+   "final_reward_ci_half_width": 123.21470769074712,
+   "solved_fraction": 0.2,
+   "energy_ops_per_step_mean": 17536
+  },
+  "SNN_from_ANN": {
+   "param_count": 450,
+   "final_reward_mean": 444.85,
+   "final_reward_ci_half_width": 71.52358613331437,
+   "solved_fraction": 0,
+   "energy_ops_per_step_mean": 249.86090764824547
+  }
+ },
+ "tsweep": {
+  "SNN": {
+   "T": [
+    1,
+    2,
+    4,
+    8,
+    16,
+    32
+   ],
+   "final_reward": [
+    [
+     8.8,
+     9.4,
+     19.2
+    ],
+    [
+     33.5,
+     436.3,
+     36.8
+    ],
+    [
+     452.8,
+     500,
+     250.6
+    ],
+    [
+     442.8,
+     500,
+     151.9
+    ],
+    [
+     500,
+     112.1,
+     500
+    ],
+    [
+     9.1,
+     193.4,
+     500
+    ]
+   ]
+  },
+  "SNN_from_ANN": {
+   "T": [
+    1,
+    2,
+    4,
+    8,
+    16,
+    32
+   ],
+   "final_reward": [
+    [
+     12.1,
+     10.6,
+     12.9
+    ],
+    [
+     278.7,
+     71.7,
+     104.9
+    ],
+    [
+     500,
+     156.6,
+     323.2
+    ],
+    [
+     500,
+     243,
+     500
+    ],
+    [
+     500,
+     227.9,
+     500
+    ],
+    [
+     489.1,
+     276.7,
+     500
+    ]
+   ]
+  }
+ }
+}

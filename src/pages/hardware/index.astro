@@ -1,0 +1,38 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import ProjectList from "../../components/ProjectList.astro";
+
+const items = (await getCollection("projects", (e) => e.data.world === "hardware")).sort(
+  (a, b) => Number(b.data.featured) - Number(a.data.featured) || a.data.order - b.data.order,
+);
+---
+
+<Base title="Hardware" description="Hardware projects: PCBs, embedded systems, robotics and mechanical builds." world="hardware">
+  <div class="wrap">
+    <header class="head">
+      <p class="label">Hardware</p>
+      <h1 class="display">Boards, embedded systems and robots</h1>
+      <p class="lede">Things I've designed, laid out, soldered and debugged. Each entry says exactly what my role was.</p>
+    </header>
+    <ProjectList items={items} prefix={(i) => `U${i + 1}`} />
+  </div>
+</Base>
+
+<style>
+  .head {
+    padding-block: clamp(48px, 8vw, 88px) 32px;
+  }
+  .head .label {
+    color: var(--accent);
+  }
+  h1 {
+    font-size: clamp(1.2rem, 3.2vw, 2rem);
+    margin: 0.5em 0;
+    max-width: 26ch;
+  }
+  .lede {
+    color: var(--muted);
+    max-width: 56ch;
+  }
+</style>

@@ -1,0 +1,32 @@
+---
+title: EV charging on a distribution feeder
+world: research
+zone: power
+role: Undergraduate researcher
+org: UW Bothell, directed research (B EE 499)
+status: complete
+start: Summer 2026
+summary: Power-flow modeling of the IEEE 13-node test feeder under rising EV-charging penetration, with a browser tool for exploring the results.
+tldr: I modeled the IEEE 13-node test feeder in MATLAB/Simulink and wrote a backward-forward sweep power-flow solver to compute per-bus voltages and feeder loading as EV-charging penetration rises. I also built a browser-based tool to review the results interactively.
+tools: [MATLAB, Simulink, JavaScript] # VERIFY: tool stack
+tags: [power systems, distribution feeders, power flow, electric vehicles]
+codeOnRequest: true
+order: 4
+---
+
+import V from "../../../components/V.astro";
+
+## Question
+
+As more households charge electric vehicles, the load on residential distribution feeders grows. That load lands at the same hours of the day and at specific buses. How far can EV penetration rise before bus voltages leave their allowed band or feeder sections overload?
+
+## Method
+
+- Modeled the **IEEE 13-node test feeder**, a standard unbalanced distribution test case, in MATLAB/Simulink.
+- Implemented a **backward-forward sweep** power-flow solver. The backward sweep sums branch currents from the leaves toward the substation; the forward sweep updates bus voltages from the substation outward; the two repeat until the voltages converge.
+- Ran it across EV-charging penetration scenarios and recorded per-bus voltages and feeder loading.
+- Built a **browser-based review tool** so results could be explored interactively, and wrote weekly technical reports on methodology, assumptions and results.
+
+## Results
+
+<V>Key findings and figures to add: which buses violate voltage limits first, and at what penetration level.</V>

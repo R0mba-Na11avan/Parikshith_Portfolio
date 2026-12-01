@@ -1,0 +1,39 @@
+---
+title: "Hardware neurons: from multiply-accumulate to integrate-and-fire in Verilog"
+world: research
+zone: neuromorphic
+role: Undergraduate researcher
+org: UW Bothell, advised by Prof. Vemuri # VERIFY: full name/title
+status: ongoing
+start: Jul 2026
+summary: Building and verifying neuron circuits in Verilog, from a conventional MAC neuron to a ternary-spike integrate-and-fire neuron, checked against a software network playing Flappy Bird.
+tldr: Spiking language models claim that restricting neurons to spikes of −1, 0 or +1 turns multiplication into addition. I'm testing that claim at the circuit level. I build a conventional multiply-accumulate neuron and a spiking integrate-and-fire neuron in Verilog, then show that a hardware network reproduces a trained software agent's decisions.
+tools: [Verilog, Icarus Verilog / Verilator, Python, PyTorch]
+tags: [digital design, neuromorphic hardware, fixed-point, verification]
+codeOnRequest: true
+order: 3
+---
+
+import V from "../../../components/V.astro";
+
+## Motivation
+
+Two recent papers on spiking LLMs, **SpikeLLM** and **BrainTransformers**, rest on one hardware argument. If a neuron's output is restricted to a small spike alphabet such as $\{-1, 0, +1\}$, the multiplier in each multiply-accumulate unit can be replaced by an adder: add, subtract or skip. My simulations measure that saving with operation counts. This project checks it in actual circuits.
+
+It is advising-style research under Prof. Vemuri, alongside a graduate student working on FPGA implementations of LLMs. The long-term goal is to inform an FPGA, and eventually ASIC or analog, implementation.
+
+## Approach
+
+1. **ANN neuron in hardware.** A fixed-point (Q8.8) multiply-accumulate neuron with an activation function, verified numerically against a PyTorch reference neuron.
+2. **IF neuron in hardware.** The membrane potential becomes a register, a comparator fires spikes at a growing threshold, and the multiplier becomes an adder because spikes are ternary.
+3. **Behavioral equivalence.** A small DQN agent trained in software to play Flappy Bird. Its weights are quantized and loaded into a network of hardware neurons, both see identical game states, and their decisions are compared.
+
+I chose gradient-based reinforcement learning over the usual NEAT approach on purpose: LLMs are trained with backpropagation, so the pipeline stays comparable to the source papers.
+
+## Status
+
+<V>The MAC neuron, the IF neuron and the Flappy Bird network are written in Verilog with testbenches; the DQN agent, weight export, quantization and equivalence tests are in place. Full hardware-vs-software equivalence on the game is in progress.</V>
+
+## Next
+
+Estimate the area and energy trade-offs between MAC and IF/GIF circuits, then move toward an FPGA implementation.

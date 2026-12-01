@@ -1,0 +1,48 @@
+---
+import Email from "./Email.astro";
+import { site } from "../data/site";
+const year = new Date().getFullYear();
+---
+
+<footer id="contact">
+  <div class="wrap row">
+    <div class="links">
+      <Email />
+      <a href={site.github} rel="me">GitHub</a>
+      <a href={site.linkedin} rel="me">LinkedIn</a>
+      <a href={site.cvPdf}>CV (PDF)</a>
+    </div>
+    <p class="label">© {year} {site.name}</p>
+  </div>
+</footer>
+
+<style>
+  footer {
+    border-top: 1px solid var(--line);
+    margin-top: 96px;
+    padding-block: 28px;
+    font-size: 0.85rem;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 22px;
+  }
+  .links :global(a) {
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .links :global(a:hover) {
+    color: var(--accent);
+  }
+  p {
+    margin: 0;
+  }
+</style>

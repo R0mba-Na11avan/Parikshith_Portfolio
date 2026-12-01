@@ -1,0 +1,128 @@
+---
+import { worlds, type World } from "../data/site";
+
+interface Props {
+  world: World | "hub";
+}
+const { world } = Astro.props;
+const path = Astro.url.pathname;
+---
+
+<header class="nav">
+  <div class="wrap row">
+    <a class="home display" href="/" aria-label="Home">
+      <span class="hole" aria-hidden="true"></span>
+      <span class="name">Parikshith V.</span>
+    </a>
+    <nav aria-label="Primary">
+      <ul>
+        {
+          (Object.keys(worlds) as World[]).map((key) => (
+            <li>
+              <a
+                href={worlds[key].href}
+                class:list={["display", { active: world === key }]}
+                style={`--dot:${worlds[key].color}`}
+                aria-current={world === key ? "page" : undefined}
+              >
+                <span class="dot" aria-hidden="true" />
+                {worlds[key].label}
+              </a>
+            </li>
+          ))
+        }
+        <li>
+          <a href="/cv/" class:list={["display", "cv", { active: path.startsWith("/cv") }]} aria-current={path.startsWith("/cv") ? "page" : undefined}>CV</a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<style>
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 56px;
+  }
+  .home {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    font-size: 0.72rem;
+    color: var(--fg-strong);
+    white-space: nowrap;
+  }
+  .hole {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #000;
+    box-shadow:
+      0 0 0 1.5px var(--fg-strong),
+      0 0 8px 1px color-mix(in srgb, var(--fg-strong) 50%, transparent);
+  }
+  ul {
+    display: flex;
+    gap: clamp(12px, 2.4vw, 28px);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.62rem;
+    letter-spacing: 0.16em;
+    text-decoration: none;
+    color: var(--muted);
+    padding: 8px 0;
+  }
+  nav a:hover,
+  nav a.active {
+    color: var(--fg-strong);
+  }
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--dot);
+    box-shadow: 0 0 6px var(--dot);
+  }
+  .cv {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 6px 12px;
+  }
+  .cv:hover,
+  .cv.active {
+    border-color: var(--fg-strong);
+  }
+  @media (max-width: 640px) {
+    .name {
+      display: none;
+    }
+    nav a {
+      font-size: 0.55rem;
+      letter-spacing: 0.1em;
+    }
+    .dot {
+      display: none;
+    }
+    .cv {
+      padding: 5px 9px;
+    }
+  }
+</style>

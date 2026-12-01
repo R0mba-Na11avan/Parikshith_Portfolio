@@ -1,0 +1,310 @@
+---
+import Base from "../layouts/Base.astro";
+import Email from "../components/Email.astro";
+import { cv } from "../lib/cv";
+import { site } from "../data/site";
+
+const isExternal = (href: string) => href.startsWith("http");
+---
+
+<Base title="CV" description={`Curriculum vitae of ${site.name}: education, research, engineering leadership and skills.`}>
+  <div class="wrap">
+    <header class="head">
+      <p class="label">Curriculum vitae</p>
+      <h1 class="display">{site.name}</h1>
+      <p class="lede">{site.oneLiner}</p>
+      <div class="contact">
+        <Email />
+        <a href={site.github} rel="me">GitHub</a>
+        <a href={site.linkedin} rel="me">LinkedIn</a>
+        <a class="pdf" href={site.cvPdf} download>Download PDF</a>
+      </div>
+    </header>
+
+    <section aria-labelledby="edu">
+      <h2 id="edu" class="label">Education</h2>
+      <div class="body">
+        {
+          cv.education.map((e) => (
+            <article class="entry">
+              <div class="top">
+                <h3>{e.school}</h3>
+                <span class="dates">{e.dates}</span>
+              </div>
+              <p class="sub">{e.degree}</p>
+              <p class="stats">
+                <span>
+                  <strong>GPA {e.gpa}</strong>
+                </span>
+                {e.honors.map((h) => (
+                  <span>{h}</span>
+                ))}
+              </p>
+              <p class="course-label">Selected coursework</p>
+              <ul class="tags">
+                {e.coursework.map((c) => (
+                  <li>{c}</li>
+                ))}
+              </ul>
+            </article>
+          ))
+        }
+      </div>
+    </section>
+
+    <section aria-labelledby="exp">
+      <h2 id="exp" class="label">Experience</h2>
+      <div class="body">
+        {
+          cv.experience.map((x) => (
+            <article class="entry">
+              <div class="top">
+                <h3>{x.role}</h3>
+                <span class="dates">{x.dates}</span>
+              </div>
+              <p class="sub">{x.org}</p>
+              <ul class="bullets">
+                {x.bullets.map((b) => (
+                  <li>{b}</li>
+                ))}
+              </ul>
+              {x.links && (
+                <ul class="links">
+                  {x.links.map((l) => (
+                    <li>
+                      <a href={l.href} rel={isExternal(l.href) ? "noopener" : undefined}>
+                        {l.label}
+                        <span aria-hidden="true">{isExternal(l.href) ? " ↗" : " →"}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </article>
+          ))
+        }
+      </div>
+    </section>
+
+    <section aria-labelledby="awards">
+      <h2 id="awards" class="label">Awards</h2>
+      <div class="body">
+        <ul class="plain">
+          {
+            cv.awards.map((a) => (
+              <li class="top">
+                <span>
+                  <strong>{a.title}</strong> <span class="muted">· {a.detail}</span>
+                </span>
+                <span class="dates">{a.year}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    <section aria-labelledby="skills">
+      <h2 id="skills" class="label">Skills</h2>
+      <div class="body">
+        <dl class="skills">
+          {
+            cv.skills.map((s) => (
+              <div>
+                <dt>{s.group}</dt>
+                <dd>{s.items.join(" · ")}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+    </section>
+
+    <section aria-labelledby="outside">
+      <h2 id="outside" class="label">Outside the lab</h2>
+      <div class="body">
+        <ul class="bullets">
+          {cv.outside.map((o) => <li>{o}</li>)}
+        </ul>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .head {
+    padding-block: clamp(56px, 10vw, 112px) 40px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 8px;
+  }
+  .head h1 {
+    font-size: clamp(1.35rem, 4.2vw, 2.6rem);
+    margin: 0.5em 0 0.5em;
+    line-height: 1.25;
+  }
+  .lede {
+    color: var(--muted);
+    max-width: 54ch;
+    font-size: 1.05rem;
+  }
+  .contact {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 22px;
+    margin-top: 24px;
+    font-size: 0.92rem;
+  }
+  .contact :global(a) {
+    color: var(--fg);
+    text-decoration: none;
+  }
+  .contact :global(a:hover) {
+    color: var(--fg-strong);
+    text-decoration: underline;
+  }
+  .contact .pdf {
+    border: 1px solid var(--fg-strong);
+    color: var(--fg-strong);
+    border-radius: 999px;
+    padding: 7px 16px;
+    font-family: var(--font-display);
+    font-size: 0.62rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  .contact .pdf:hover {
+    background: var(--fg-strong);
+    color: var(--bg);
+    text-decoration: none;
+  }
+
+  section {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 24px;
+    padding-block: 40px;
+    border-bottom: 1px solid var(--line);
+  }
+  section > h2 {
+    margin: 0;
+    padding-top: 6px;
+  }
+  .body {
+    min-width: 0;
+  }
+  .entry + .entry {
+    margin-top: 40px;
+  }
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+  }
+  h3 {
+    margin: 0;
+    font-size: 1.08rem;
+  }
+  .dates {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .sub {
+    color: var(--muted);
+    margin: 0.2em 0 0.8em;
+  }
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+  }
+  .stats strong {
+    color: var(--fg-strong);
+  }
+  .course-label {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin: 1em 0 0.5em;
+  }
+  .tags,
+  .links,
+  .plain {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tags li {
+    font-size: 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 2px 8px;
+    color: var(--fg);
+  }
+  .bullets {
+    margin: 0;
+    padding-left: 1.1em;
+  }
+  .bullets li {
+    margin-bottom: 0.4em;
+  }
+  .bullets li::marker {
+    color: var(--muted);
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .links a {
+    display: inline-block;
+    font-size: 0.82rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 4px 12px;
+    text-decoration: none;
+    color: var(--fg);
+  }
+  .links a:hover {
+    border-color: var(--fg-strong);
+    color: var(--fg-strong);
+  }
+  .plain li + li {
+    margin-top: 12px;
+  }
+  .muted {
+    color: var(--muted);
+  }
+  .skills {
+    margin: 0;
+    display: grid;
+    gap: 14px;
+  }
+  dt {
+    font-weight: 600;
+    color: var(--fg-strong);
+  }
+  dd {
+    margin: 0.15em 0 0;
+    color: var(--fg);
+  }
+
+  @media (max-width: 720px) {
+    section {
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    .top {
+      flex-direction: column;
+      gap: 2px;
+    }
+  }
+</style>

@@ -1,0 +1,54 @@
+---
+title: Spiking vs. feed-forward vs. recurrent networks on one benchmark
+world: research
+zone: neuromorphic
+role: Undergraduate researcher
+org: NGC-LAB, UW Bothell
+status: complete
+start: Aug 2026
+summary: An SNN, an MLP and an LSTM trained through one shared REINFORCE harness on CartPole, so the network architecture is the only variable.
+tldr: I trained a spiking network, a feed-forward network and an LSTM on CartPole through one shared training harness, then converted the trained feed-forward network into a spiking network with no further training. The converted network keeps about 90% of the original's reward at about two thirds of its operations.
+tools: [Python, PyTorch, snnTorch]
+tags: [spiking neural networks, reinforcement learning, surrogate gradients]
+codeOnRequest: true
+order: 2
+---
+
+import Figure from "../../../components/Figure.astro";
+import SnnEnergyReward from "../../../components/charts/SnnEnergyReward.astro";
+import SnnTSweep from "../../../components/charts/SnnTSweep.astro";
+import V from "../../../components/V.astro";
+
+## Question
+
+Comparisons between spiking and conventional networks usually change several things at once: the training setup, the hyperparameters, the task. I wanted a comparison where **only the network changes**. One config file and one REINFORCE training loop drive four interchangeable policies:
+
+| Model | Role |
+|---|---|
+| ANN (MLP) | Stateless baseline |
+| SNN (leaky integrate-and-fire, surrogate-gradient training) | The subject of study |
+| LSTM | A second kind of memory to contrast with the SNN's membrane potential |
+| SNN converted from the ANN | Same weights as the ANN, ternary spikes, **zero further training** |
+
+The headline questions: how many spiking timesteps $T$ does the SNN need to match the ANN? And how much of the ANN's policy survives a pure weight-copy conversion?
+
+## Results
+
+<Figure n={1} caption="Final reward against an operation-count energy proxy, mean ± 95% CI over 10 seeds. The SNNs sit left of the ANN (fewer operations); the LSTM needs about 45× the ANN's operations for a lower mean reward. Hover the points for values.">
+  <SnnEnergyReward />
+</Figure>
+
+- The **ANN** averaged $496 \pm 10$ reward with 450 parameters and solved CartPole in 7 of 10 seeds.
+- The **trained SNN** used about 34% fewer operations per step but averaged $379 \pm 121$. That is far more seed-to-seed variance. No tested $T$ reliably matched the ANN.
+- The **converted SNN** reached $445 \pm 72$ at about 65% of the ANN's operations, with no training at all. It came close on average, but no seed crossed the 475 "solved" threshold.
+- The **LSTM** used 18,050 parameters and about 17,500 operations per step for $391 \pm 123$.
+
+<Figure n={2} caption="Reward against the number of spiking timesteps per decision. Small dots are individual seeds; open circles are seed means. Both SNNs need at least T = 4 to act sensibly. The converted network improves steadily with T, while the trained one stays noisy.">
+  <SnnTSweep />
+</Figure>
+
+## Takeaways
+
+Spiking networks can act cheaply, but training them from scratch with surrogate gradients was the unstable part. Converting a trained conventional network worked better than I expected, and that result pointed directly at my next project: <a href="/research/spiking-transformer/">converting a whole transformer</a>.
+
+The energy proxy counts <V>dense multiply-accumulates for the ANN and LSTM and spike-driven accumulates for the SNNs</V>. It's a relative comparison, not a hardware measurement.

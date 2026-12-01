@@ -1,0 +1,48 @@
+---
+title: CAN Interpreter Board
+world: hardware
+zone: electrical
+role: Solo
+org: TrickFire Robotics
+status: in fabrication
+start: "2026" # VERIFY: start date
+summary: An ESP32-S3 node for the rover's 24 V CAN bus, built for live packet logging, OTA updates and remote commands over Wi-Fi.
+tldr: A 4-layer, 54 × 44 mm ESP32-S3 board that sits on our rover's 24 V CAN network and bridges it to Wi-Fi, USB and a 30-GPIO header. I designed it solo, from the power tree to the layout, and reviewed it against datasheets before ordering.
+tools: [KiCad, ESP32-S3, CAN / TWAI, Ohmen]
+tags: [PCB design, embedded, CAN bus, power electronics, robotics]
+featured: true
+order: 1
+---
+
+import V from "../../../components/V.astro";
+
+## Why
+
+Our University Rover Challenge rover runs its subsystems on a 24 V CAN bus. Debugging that bus meant tethering a laptop with a USB-CAN adapter. I wanted a small node that lives *on* the bus and serves it over Wi-Fi: a live packet log in a browser, over-the-air firmware updates, and a way to send commands remotely. It is also the first step toward the telemetry link between the rover and Mission Control.
+
+## What's on the board
+
+| Block | Part | Notes |
+|---|---|---|
+| MCU | ESP32-S3-WROOM-1-N4 | Wi-Fi + BLE, native USB, 4 MB flash |
+| CAN | NXP TJA1051 transceiver | ISO 11898-2, up to 5 Mbit/s in CAN FD fast phase; NUP2105L TVS on CANH/CANL; jumper-selectable 120 Ω termination |
+| 24 V → 5 V | TI LMR51625 synchronous buck, 1.1 MHz | 60 V input rating; SMBJ30A TVS clamps input transients to ≤ 48.4 V |
+| 5 V → 3.3 V | AP2112K LDO | sized against the ESP32's ~355 mA Wi-Fi TX peaks |
+| USB-C | sink only, diode-OR'd | firmware flashing; Schottky blocks back-feed into the host |
+| Status | WS2812B RGB LED | level-shifted 3.3 V → 5 V through a 74AHCT1G125 buffer |
+| I/O | 2×16 GPIO header, UART/boot header | |
+
+The PCB has 4 layers, with a solid ground plane on inner layer 1, and measures 54.3 × 44.0 mm.
+
+## Design review
+
+I reviewed the schematic part by part against the datasheets, using <a href="/software/ohmen/">Ohmen</a>, the KiCad review copilot I built. One catch before fabrication: the CAN TVS diode's footprint had its common pin on CANL instead of ground. That would have clamped the bus incorrectly. I fixed it in the schematic and the PCB, and DRC came back clean.
+
+I also wrote up the board's known limits honestly in its integration guide:
+- CAN may not run on USB power alone, because the transceiver needs at least 4.5 V.
+- There is no reverse-polarity protection, so the input expects a keyed connector or a fused supply.
+- The 24 V-rated CAN TVS is marginal on a 28 V bus, and a drop-in 32 V part is identified.
+
+## Status
+
+<V>Boards ordered; bring-up next.</V> The bring-up plan: current-limited first power-on, rail checks, USB enumeration, LED blink, then CAN loopback against a known node.

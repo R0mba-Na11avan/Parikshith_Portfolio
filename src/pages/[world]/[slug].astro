@@ -1,0 +1,163 @@
+---
+import "katex/dist/katex.min.css";
+import { getCollection, render } from "astro:content";
+import { Image } from "astro:assets";
+import Base from "../../layouts/Base.astro";
+import ProjectMeta from "../../components/ProjectMeta.astro";
+import { worlds } from "../../data/site";
+
+export async function getStaticPaths() {
+  const all = await getCollection("projects");
+  return all.map((entry) => ({
+    params: { world: entry.data.world, slug: entry.id.split("/").pop() },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const p = entry.data;
+const { Content } = await render(entry);
+const w = worlds[p.world];
+---
+
+<Base title={p.title} description={p.summary} world={p.world}>
+  <article class="wrap">
+    <nav class="crumbs label" aria-label="Breadcrumb">
+      <a href={w.href}>{w.label}</a>
+      <span aria-hidden="true">/</span>
+      <span>{p.title}</span>
+    </nav>
+
+    <header>
+      <h1>{p.title}</h1>
+      <p class="summary">{p.summary}</p>
+    </header>
+
+    {
+      p.hero?.image && (
+        <figure class="hero">
+          <Image src={p.hero.image} alt={p.hero.alt ?? ""} widths={[640, 1100, 1600]} sizes="(max-width: 1120px) 100vw, 1080px" />
+          {p.hero.caption && <figcaption>{p.hero.caption}</figcaption>}
+        </figure>
+      )
+    }
+
+    <ProjectMeta p={p} />
+
+    <section class="tldr" aria-label="Summary">
+      <p class="label">TL;DR</p>
+      <p>{p.tldr}</p>
+    </section>
+
+    <div class="prose body">
+      <Content />
+    </div>
+  </article>
+</Base>
+
+<style>
+  .crumbs {
+    display: flex;
+    gap: 10px;
+    padding-top: 40px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .crumbs a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  header {
+    padding-block: 24px 28px;
+  }
+  h1 {
+    margin: 0 0 0.4em;
+    font-size: clamp(1.7rem, 4vw, 2.6rem);
+    max-width: 24ch;
+  }
+  :global([data-world="hardware"]) h1,
+  :global([data-world="software"]) h1 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    font-size: clamp(1.3rem, 3.4vw, 2.1rem);
+  }
+  :global([data-world="software"]) h1::before {
+    content: "> ";
+    color: var(--accent);
+  }
+  .summary {
+    font-size: 1.1rem;
+    color: var(--muted);
+    max-width: 60ch;
+    margin: 0;
+  }
+  .hero {
+    margin: 0 0 28px;
+  }
+  .hero :global(img) {
+    width: 100%;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+  }
+  .tldr {
+    max-width: var(--measure);
+    margin: 28px 0 8px;
+    padding: 18px 20px;
+    border-left: 2px solid var(--accent);
+    background: var(--accent-soft);
+    border-radius: 0 var(--radius) var(--radius) 0;
+  }
+  .tldr p:last-child {
+    margin: 0;
+  }
+  .tldr .label {
+    margin: 0 0 6px;
+    color: var(--accent);
+  }
+  .body {
+    margin-top: 8px;
+  }
+  .body :global(.credit) {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin: 1.6em 0;
+    font-size: 0.94rem;
+    background: var(--bg-raised);
+  }
+  .body :global(h2) {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 0.78rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-top: 2.6em;
+  }
+  :global([data-world="research"]) .body :global(h2) {
+    font-family: var(--font-body);
+    font-size: 1.3rem;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--fg-strong);
+    font-weight: 700;
+  }
+  :global([data-world="research"]) .body {
+    counter-reset: sec;
+  }
+  :global([data-world="research"]) .body :global(h2)::before {
+    counter-increment: sec;
+    content: counter(sec) "  ";
+    margin-right: 0.5em;
+  }
+  :global([data-world="hardware"]) .body :global(h2)::before {
+    content: "▣ ";
+    color: var(--copper);
+  }
+  :global([data-world="software"]) .body :global(h2)::before {
+    content: "// ";
+  }
+</style>

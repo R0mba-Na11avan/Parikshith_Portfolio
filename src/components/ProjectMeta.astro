@@ -1,0 +1,84 @@
+---
+import type { CollectionEntry } from "astro:content";
+
+interface Props {
+  p: CollectionEntry<"projects">["data"];
+}
+const { p } = Astro.props;
+const when = p.end ? `${p.start} – ${p.end}` : p.start;
+const linkLabels = { repo: "Code", demo: "Download / demo", store: "Store", pdf: "PDF" } as const;
+const links = Object.entries(p.links ?? {}).filter(([, v]) => v) as [keyof typeof linkLabels, string][];
+---
+
+<dl class="meta">
+  <div><dt>Role</dt><dd><span class="role">{p.role}</span></dd></div>
+  {p.org && <div><dt>With</dt><dd>{p.org}</dd></div>}
+  <div><dt>When</dt><dd>{when}</dd></div>
+  <div><dt>Status</dt><dd>{p.status}</dd></div>
+  {p.tools.length > 0 && <div class="wide"><dt>Tools</dt><dd>{p.tools.join(" · ")}</dd></div>}
+  {
+    (links.length > 0 || p.codeOnRequest) && (
+      <div class="wide">
+        <dt>Links</dt>
+        <dd class="links">
+          {links.map(([k, href]) => (
+            <a href={href} rel="noopener">
+              {linkLabels[k]} ↗
+            </a>
+          ))}
+          {p.codeOnRequest && <a href="#contact">Code available on request</a>}
+        </dd>
+      </div>
+    )
+  }
+</dl>
+
+<style>
+  .meta {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px 24px;
+    margin: 0;
+    padding: 18px 0;
+    border-block: 1px solid var(--line);
+    font-size: 0.88rem;
+  }
+  .meta > div {
+    min-width: 0;
+  }
+  .wide {
+    grid-column: span 2;
+  }
+  dt {
+    font-family: var(--font-display);
+    font-size: 0.58rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  :global([data-world="research"]) dt {
+    font-family: var(--font-body);
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    font-variant: small-caps;
+    text-transform: lowercase;
+  }
+  dd {
+    margin: 0;
+  }
+  .role {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+  }
+  @media (max-width: 720px) {
+    .meta {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

@@ -1,0 +1,27 @@
+{
+  "source": "Transformer_Tweaks/results/summary.md (3 seeds, mean, 95% CI)",
+  "ann": { "loss": 1.4916, "ci": 0.0049, "uj": 4.01, "macs": 860800 },
+  "stages": [
+    { "id": "S1", "label": "+ FFN spiking", "loss": 1.4975, "ci": 0.0098, "uj": 2.65, "macs": 336512 },
+    { "id": "S2", "label": "+ q/k/v/o projections", "loss": 1.4986, "ci": 0.0088, "uj": 2.30, "macs": 74368 },
+    { "id": "S3", "label": "+ attention products", "loss": 1.4994, "ci": 0.0097, "uj": 2.48, "macs": 8320 },
+    { "id": "S4", "label": "fully spiking", "loss": 1.5025, "ci": 0.0100, "uj": 2.47, "macs": 0 }
+  ],
+  "tsweep": {
+    "stage": "S4",
+    "calibrated": [
+      { "T": 4, "loss": 1.731, "uj": 0.63 },
+      { "T": 8, "loss": 1.537, "uj": 1.25 },
+      { "T": 16, "loss": 1.503, "uj": 2.47 },
+      { "T": 32, "loss": 1.497, "uj": 4.91 },
+      { "T": 64, "loss": 1.496, "uj": 9.78 }
+    ],
+    "uncalibrated": [
+      { "T": 4, "loss": 2.691 },
+      { "T": 8, "loss": 2.530 },
+      { "T": 16, "loss": 2.492 },
+      { "T": 32, "loss": 2.483 },
+      { "T": 64, "loss": 2.481 }
+    ]
+  }
+}

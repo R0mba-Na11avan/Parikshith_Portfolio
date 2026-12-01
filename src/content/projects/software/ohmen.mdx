@@ -1,0 +1,23 @@
+---
+title: Ohmen
+world: software
+zone: tools
+role: Solo
+status: shipped
+start: "2026"
+summary: An AI design-review copilot for KiCad that checks your schematic against real datasheets, and never edits your design.
+tldr: Ohmen reads a KiCad project, runs ERC/DRC plus a library of datasheet-cited rules, and sends a team of AI reviewers through each part's datasheet. Every board-critical finding comes with the page that proves it. It catches the mistakes that cause respins, such as floating enable pins, crossed TX/RX and wrong boot straps, before you order boards.
+tools: [Python, TypeScript, Electron, KiCad, LLM agents, DigiKey API]
+tags: [developer tools, EDA, AI agents]
+links:
+  repo: https://github.com/R0mba-Na11avan/Ohmen
+  demo: https://github.com/R0mba-Na11avan/Ohmen/releases/latest
+featured: true
+order: 1
+---
+
+Features include ranked schematic findings (must-fix / verify / cosmetic) with evidence, a chat copilot that can run checks and read datasheet pages, an automatic datasheet library with page-level citations, a BOM with optional DigiKey stock and lifecycle lookups, and block diagrams drawn from the netlist. It works with Anthropic, Gemini, OpenAI or local models.
+
+I used it to review my own <a href="/hardware/can-interpreter-board/">CAN interpreter board</a> before fabrication.
+
+Full documentation is in the [repository](https://github.com/R0mba-Na11avan/Ohmen).

@@ -1,0 +1,20 @@
+---
+title: Two-Channel Function Generator
+world: hardware
+zone: electrical
+role: Team member
+org: B EE 425, Microsystem Design
+status: bring-up
+start: Autumn 2026
+summary: An ESP32-S3 function generator with DDS waveforms, digital amplitude and offset, and four control interfaces, including an MCP server for AI agents.
+tldr: A two-channel function generator. On each channel, an AD9833 DDS chip makes the waveform, an AD5452 multiplying DAC sets the amplitude, and an MCP4822 sets the DC offsets. It can be controlled from an LCD touchscreen, a browser, Bluetooth, or an AI agent over an MCP server.
+tools: [ESP32-S3, C++, AD9833, BLE, MCP]
+tags: [embedded, mixed-signal, firmware]
+links:
+  repo: https://github.com/R0mba-Na11avan/425_Function_Generator
+order: 3
+---
+
+Every interface (LCD with rotary encoder and touchscreen, a web page at `funcgen.local`, a BLE GATT service with passkey pairing, and an MCP server over Wi-Fi) is a client of a single controller. That controller serializes access to the hardware, so the four interfaces never fight over the SPI bus.
+
+The full firmware architecture is in the [repository README](https://github.com/R0mba-Na11avan/425_Function_Generator).
