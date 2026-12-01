@@ -17,7 +17,7 @@ const symbol = (e: P) => slug(e).replace(/-/g, "_");
 const hex = (n: number) => `0x${n.toString(16).padStart(8, "0")}`;
 const BASE_ADDR = 0x00400000, STEP = 0x1000;
 const sections = [
-  { name: ".text", note: "entry point", items: [start], base: BASE_ADDR },
+  { name: ".featured", note: "entry point", items: [start], base: BASE_ADDR },
   { name: ".tools", note: "developer tools", items: tools, base: BASE_ADDR + 0x10000 },
   { name: ".apps", note: "apps and products", items: apps, base: BASE_ADDR + 0x20000 },
 ];
@@ -40,7 +40,7 @@ const dump = Array.from({ length: 90 }, (_, i) => {
       <h1 class="display">Tools and products</h1>
       <p class="lede">Mostly tools I wanted for my own engineering work, built well enough for other people to use.</p>
       <pre class="ld" aria-label="Memory map summary"><span class="dim">$ ld -Map=software.map</span>
-{sections.map((s) => `${s.name.padEnd(8)} ${hex(s.base)}  ${String(s.items.length).padStart(2)} symbol${s.items.length === 1 ? " " : "s"}   ; ${s.note}\n`).join("")}</pre>
+{sections.map((s) => `${s.name.padEnd(10)} ${hex(s.base)}  ${String(s.items.length).padStart(2)} symbol${s.items.length === 1 ? " " : "s"}   ; ${s.note}\n`).join("")}</pre>
     </header>
 
     {
