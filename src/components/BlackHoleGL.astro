@@ -15,11 +15,11 @@ interface Props {
 }
 const { elev, active = true, fill = false } = Astro.props;
 
-// radius in Schwarzschild radii; period follows Kepler (inner = faster)
+// all three share one orbit (radius in Schwarzschild radii), spaced around it
 const orbiters = [
-  { key: "research", angle: 270, r: 14 },
-  { key: "hardware", angle: 335, r: 16 },
-  { key: "software", angle: 205, r: 18 },
+  { key: "hardware", angle: 335, r: 17 },
+  { key: "software", angle: 205, r: 17 },
+  { key: "research", angle: 270, r: 17 },
 ] as const;
 ---
 

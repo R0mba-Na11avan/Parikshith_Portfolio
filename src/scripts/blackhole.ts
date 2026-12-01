@@ -165,18 +165,14 @@ void main() {
 }`;
 
 export const DEFAULT_ELEV_DEG = 8.5;
-// Telephoto camera: far away with a narrow field of view, so the black hole keeps its size on
-// screen but perspective flattens, and the tilted world orbits stay on screen as tidy ellipses.
-const DIST = 80;
-const ZOOM = 30 / DIST;
+const DIST = 30;
 const ROLL = 0.13;
-// World orbits are tilted out of the disk plane so their far side passes over the hole, never
-// behind it. Each world has its own radius; periods follow Kepler's third law (T ∝ r^1.5), scaled
-// way down from the real (relativistic) speeds so the stars stay easy to click.
+// World stars orbit in the disk plane. When one swings round the far side, its light is bent over
+// the hole exactly like the disk's far side, so its image slides along the lensed arc instead of
+// vanishing behind the shadow (see lensProject). Slow on purpose so they're easy to click.
 const ORBIT_R = 17;
-const ORBIT_INC = 0.45; // ~26°
-const ORBIT_PERIOD = 70; // seconds per lap at ORBIT_R
-const orbitPos = (r: number, a: number): V3 => [r * Math.cos(a), r * Math.sin(a) * Math.sin(ORBIT_INC), r * Math.sin(a) * Math.cos(ORBIT_INC)];
+const ORBIT_PERIOD = 90; // seconds per lap
+const orbitPos = (r: number, a: number): V3 => [r * Math.cos(a), 0, r * Math.sin(a)];
 const RIN = 2.6, ROUT = 13;
 const T0 = 14;
 // Streak brightness written into the 8-bit disk texture; small enough that the dense inner disk
@@ -200,20 +196,34 @@ const norm = (a: V3): V3 => {
 
 function camera(aspect: number, elev: number, yaw: number) {
   const cam: V3 = [DIST * Math.cos(elev) * Math.sin(yaw), DIST * Math.sin(elev), -DIST * Math.cos(elev) * Math.cos(yaw)];
-  const tx = Math.max(0.8, 0.44 * aspect) * ZOOM;
+  const tx = Math.max(0.8, 0.44 * aspect);
   return { cam, tan: [tx, tx / aspect] as [number, number] };
 }
 
-// Same camera as the shader, without lensing: where a world point lands on screen (0..1) and its depth.
-function project(p: V3, aspect: number, elev: number, yaw: number) {
+// Same camera as the shader: where a world point lands on screen (0..1) and its depth.
+// lens = true bends the point's light around the hole with the point-lens equation
+//   θ = (β + √(β² + 4θE²)) / 2,   θE² = 2·Rs·D_LS / (D_L·D_S)
+// (β: unlensed angle from the hole, θ: where it's seen; only points behind the hole are bent).
+function project(p: V3, aspect: number, elev: number, yaw: number, lens = false) {
   const { cam, tan } = camera(aspect, elev, yaw);
   const fwd = norm(sub([0, 0, 0], cam));
   const right = norm(cross(fwd, [0, 1, 0]));
   const up = cross(right, fwd);
   const rel = sub(p, cam);
   const z = dot(rel, fwd);
-  const x = dot(rel, right) / z;
-  const y = dot(rel, up) / z;
+  let x = dot(rel, right) / z;
+  let y = dot(rel, up) / z;
+  if (lens && z > DIST) {
+    const thetaE2 = (2 * (z - DIST)) / (DIST * z);
+    const beta = Math.hypot(x, y);
+    const theta = (beta + Math.sqrt(beta * beta + 4 * thetaE2)) / 2;
+    if (beta > 1e-6) {
+      x *= theta / beta;
+      y *= theta / beta;
+    } else {
+      y = theta; // dead centre: show the image at the top of the ring
+    }
+  }
   const cr = Math.cos(-ROLL), sr = Math.sin(-ROLL);
   const sx = (cr * x - sr * y) / tan[0];
   const sy = (sr * x + cr * y) / tan[1];
@@ -287,7 +297,7 @@ export function mountBlackHole(root: HTMLElement): BlackHoleControl | null {
   }
 
   // ---------- world stars: slow orbit, trails, dimmed behind the disk ----------
-  let orbitClock = 0, paused = false;
+  let orbitClock = Number(root.dataset.orbitT ?? 0), paused = false; // data-orbit-t: test hook
   for (const el of orbiters) {
     el.addEventListener("pointerenter", () => (paused = true));
     el.addEventListener("pointerleave", () => (paused = false));
@@ -306,21 +316,19 @@ export function mountBlackHole(root: HTMLElement): BlackHoleControl | null {
     for (const el of orbiters) {
       const base = (Number(el.dataset.angle) * Math.PI) / 180;
       const r = Number(el.dataset.r ?? ORBIT_R);
-      const period = ORBIT_PERIOD * Math.pow(r / ORBIT_R, 1.5);
-      const a = base + (orbitClock / period) * Math.PI * 2;
-      const p = project(orbitPos(r, a), aspect, e, yaw);
+      const a = base + (orbitClock / ORBIT_PERIOD) * Math.PI * 2;
+      const p = project(orbitPos(r, a), aspect, e, yaw, true);
       el.style.setProperty("--x", `${(p.x * 100).toFixed(3)}%`);
       el.style.setProperty("--y", `${(p.y * 100).toFixed(3)}%`);
-      // Slightly dimmer on the far side for depth; never hidden.
       const far = Math.max(0, Math.sin(a));
-      el.style.setProperty("--behind", (far * 0.5).toFixed(3));
+      el.style.setProperty("--behind", (far * 0.3).toFixed(3));
       if (trail) {
         const color = getComputedStyle(el).getPropertyValue("--c").trim() || "#fff";
         const steps = 36;
         let prev: { x: number; y: number } | null = null;
         for (let k = 0; k <= steps; k++) {
           const ak = a - (k / steps) * 0.55; // trail spans ~31° behind the star
-          const q = project(orbitPos(r, ak), aspect, e, yaw);
+          const q = project(orbitPos(r, ak), aspect, e, yaw, true);
           if (prev) {
             trail.beginPath();
             trail.moveTo(prev.x * w, prev.y * h);
