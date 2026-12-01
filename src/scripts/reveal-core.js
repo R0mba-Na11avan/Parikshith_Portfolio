@@ -15,7 +15,7 @@
 
   var BG = (R.BG = { hardware: "#060706", software: "#07060b", research: "#f4f1ea", cv: "#000000" });
   var ACCENT = (R.ACCENT = { hardware: "#d9824b", software: "#a78bfa", research: "#8fb3ff", cv: "#ffffff" });
-  var DUR = (R.REVEAL = { hardware: 1.2, software: 0.7, research: 0.8, cv: 0.9 });
+  var DUR = (R.REVEAL = { hardware: 1.2, software: 0.7, research: 0.8, cv: 1.3 });
 
   function clamp(x, a, b) { a = a === undefined ? 0 : a; b = b === undefined ? 1 : b; return Math.min(b, Math.max(a, x)); }
   function seg(t, a, b) { return clamp((t - a) / (b - a)); }
@@ -333,6 +333,77 @@
     ctx.closePath();
   }
 
+  // ---------------------------------------------------------------------------------------------
+  // CV wormhole: the live page, seen through the mouth of a wormhole. An SVG displacement filter
+  // warps the real DOM: inside the mouth (radius rho) the whole page is squeezed in like a fisheye,
+  // hardest at the rim (the Einstein ring); as rho grows the warp relaxes to nothing. The lens map
+  // is regenerated each frame at low resolution (the field is smooth, so that's enough).
+  // ---------------------------------------------------------------------------------------------
+  function makeWormhole(el, W, H) {
+    var NS = "http://www.w3.org/2000/svg";
+    var top = el.getBoundingClientRect().top; // page is at the top on arrival
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("width", "0");
+    svg.setAttribute("height", "0");
+    svg.setAttribute("aria-hidden", "true");
+    svg.style.position = "absolute";
+    svg.innerHTML =
+      '<filter id="wh-lens" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB" ' +
+      'x="0" y="' + -top + '" width="' + W + '" height="' + H + '">' +
+      '<feFlood flood-color="rgb(128,128,128)" result="neutral"/>' +
+      '<feImage id="wh-map" x="0" y="' + -top + '" width="' + W + '" height="' + H + '" preserveAspectRatio="none" result="map"/>' +
+      '<feComposite in="map" in2="neutral" operator="over" result="field"/>' +
+      '<feDisplacementMap id="wh-disp" in="SourceGraphic" in2="field" scale="0" xChannelSelector="R" yChannelSelector="G"/>' +
+      "</filter>";
+    document.body.appendChild(svg);
+    var mapEl = svg.querySelector("#wh-map"), dispEl = svg.querySelector("#wh-disp");
+    var mw = 160, mh = Math.max(40, Math.round((160 * H) / W));
+    var mc = document.createElement("canvas");
+    mc.width = mw;
+    mc.height = mh;
+    var mctx = mc.getContext("2d"), img = mctx.createImageData(mw, mh);
+    var cx = W / 2, cy = H / 2, diag = Math.hypot(W, H) / 2;
+    el.style.filter = "url(#wh-lens)";
+    return {
+      // rho: mouth radius in px; returns nothing, updates the filter
+      set: function (rho) {
+        var relax = smooth(seg(rho, diag * 0.35, diag * 1.15)); // 0 = full fisheye, 1 = flat
+        var maxD = 1, i, x, y, px, py, dx, dy, r, src, d;
+        var field = new Float32Array(mw * mh * 2);
+        for (y = 0; y < mh; y++)
+          for (x = 0; x < mw; x++) {
+            px = ((x + 0.5) / mw) * W;
+            py = ((y + 0.5) / mh) * H;
+            dx = px - cx;
+            dy = py - cy;
+            r = Math.hypot(dx, dy) || 1e-3;
+            i = (y * mw + x) * 2;
+            if (r >= rho) continue; // outside the mouth: covered by darkness anyway
+            // fisheye: the whole page (radius diag) squeezed into the mouth, steepest at the rim
+            src = lerp(diag * Math.pow(r / rho, 0.62), r, relax);
+            d = src - r;
+            field[i] = (dx / r) * d;
+            field[i + 1] = (dy / r) * d;
+            maxD = Math.max(maxD, Math.abs(field[i]), Math.abs(field[i + 1]));
+          }
+        var S = maxD * 2.02;
+        for (i = 0; i < mw * mh; i++) {
+          img.data[i * 4] = Math.round(255 * (0.5 + field[i * 2] / S));
+          img.data[i * 4 + 1] = Math.round(255 * (0.5 + field[i * 2 + 1] / S));
+          img.data[i * 4 + 2] = 128;
+          img.data[i * 4 + 3] = 255;
+        }
+        mctx.putImageData(img, 0, 0);
+        mapEl.setAttribute("href", mc.toDataURL());
+        dispEl.setAttribute("scale", (S * (1 - relax * 0.999)).toFixed(2));
+      },
+      done: function () {
+        el.style.filter = "";
+        svg.remove();
+      },
+    };
+  }
+
   R.runReveal = function (spec) {
     if (reduced || !document.body) return;
     var world = spec.world, fast = spec.mode === "skip";
@@ -348,7 +419,7 @@
     var symbols = spec.symbols || [];
     var rainT = spec.rainT || 0;
     var fromHub = spec.mode === "hub";
-    var targets = null, blobs = null, mainEl = null;
+    var targets = null, blobs = null, mainEl = null, lens = null;
     var L = researchLayout(W, H);
 
     // The cover: the act's last frame (from the hub) or the reveal's starting state (nav/skip).
@@ -484,9 +555,24 @@
         ctx.fill();
         ctx.filter = "none";
       } else {
-        // cv: a beat of darkness, then a ring of light opens from the center
-        var o = easeOut(seg(v, 0.22, 1));
-        var Rr = o * Math.hypot(W, H) * 0.6, cx = W / 2, cy = H / 2;
+        // cv: darkness, then a wormhole mouth opens showing the lensed page; we fly through it
+        var o = easeIn(seg(v, 0.18, 1)) * 0.7 + seg(v, 0.18, 1) * 0.3;
+        var Rr = o * Math.hypot(W, H) * 0.62, cx = W / 2, cy = H / 2;
+        if (lens) lens.set(Math.max(1, Rr));
+        // stars streaming outward around the mouth, bent away from it
+        var sr = rng(5);
+        ctx.globalCompositeOperation = "source-over";
+        for (var si = 0; si < 220; si++) {
+          var ang = sr() * Math.PI * 2, base0 = sr() * Math.hypot(W, H) * 0.7, bb = 0.3 + sr() * 0.7;
+          var rad = Rr + 6 + base0 * (1 - 0.5 * o) + o * 120;
+          var len = 2 + 40 * o * (1 - base0 / (Math.hypot(W, H) * 0.7));
+          ctx.strokeStyle = "rgba(255,255,255," + (bb * seg(v, 0.12, 0.3) * (1 - o * 0.7)).toFixed(3) + ")";
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad);
+          ctx.lineTo(cx + Math.cos(ang) * (rad + len), cy + Math.sin(ang) * (rad + len));
+          ctx.stroke();
+        }
         if (Rr > 0.5) {
           ctx.globalCompositeOperation = "destination-out";
           ctx.fillStyle = "#000";
@@ -503,7 +589,6 @@
           ctx.arc(cx, cy, Rr + 10, 0, Math.PI * 2);
           ctx.fill();
         }
-        if (mainEl) mainEl.style.transform = "scale(" + (1 + 0.035 * (1 - o)).toFixed(4) + ")";
       }
     }
 
@@ -514,6 +599,13 @@
       targets = laserTargets();
       blobs = inkBlobs(W, H, W / 2, fromHub ? L.groundY : H * 0.6);
       mainEl = world === "cv" ? document.querySelector("main") : null;
+      if (mainEl) {
+        try {
+          lens = makeWormhole(mainEl, W, H);
+        } catch (e) {
+          lens = null;
+        }
+      }
       t0 = performance.now();
     }
     function tick(now) {
@@ -529,7 +621,7 @@
       if (v < 1) requestAnimationFrame(tick);
       else {
         cv.remove();
-        if (mainEl) mainEl.style.transform = "";
+        if (lens) lens.done();
       }
     }
     cover(0); // drawn before first paint: the page never flashes uncovered
