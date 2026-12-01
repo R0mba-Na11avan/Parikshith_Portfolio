@@ -7,7 +7,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "verify": "node scripts/verify-markers.mjs",
-    "assets": "node scripts/assets.mjs"
+    "assets": "node scripts/assets.mjs",
+    "model": "gltf-transform optimize --compress meshopt --simplify false --texture-compress webp"
   },
   "dependencies": {
     "@astrojs/mdx": "5.0.6",
@@ -26,6 +27,7 @@
     "yaml": "2.8.1"
   },
   "devDependencies": {
+    "@gltf-transform/cli": "4.5.1",
     "@types/three": "0.186.0"
   }
 }

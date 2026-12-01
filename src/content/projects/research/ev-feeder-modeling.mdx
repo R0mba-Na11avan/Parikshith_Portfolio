@@ -16,6 +16,7 @@ order: 4
 
 import Figure from "../../../components/Figure.astro";
 import EvVoltage from "../../../components/charts/EvVoltage.astro";
+import EvViewerEmbed from "../../../components/EvViewerEmbed.astro";
 
 ## Question
 
@@ -48,6 +49,10 @@ The program provided starter materials: a schedule, a load-profile generator and
 
 - **Thermal limits come first, not voltage limits.** The substation's 5,000 kVA rating is exceeded at 25% evening penetration, well before any bus goes below 0.95 pu, which only happens at 50%.
 - **Timing dominates.** When the same 25% of households charge off-peak, the substation loading and lowest voltage stay exactly where they were with no EVs, because the charging fills the overnight valley.
+
+<Figure n={2} caption="The browser viewer I built for reviewing runs, live. Pick a scenario, press Play, and watch the evening EV peak build on the load chart while buses at the far end of the feeder turn from green toward red. Hover or click a bus for its voltage and load.">
+  <EvViewerEmbed />
+</Figure>
 
 ## Honest limits
 

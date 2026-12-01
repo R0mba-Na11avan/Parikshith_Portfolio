@@ -110,7 +110,7 @@ export async function mountViewer(el: HTMLElement) {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const fov = (camera.fov * Math.PI) / 180;
-    const dist = (radius / Math.sin(fov / 2)) * (camera.aspect < 1 ? 1.25 / camera.aspect : 1.05);
+    const dist = (radius / Math.sin(fov / 2)) * (camera.aspect < 1 ? 0.95 / camera.aspect : 0.78);
     camera.position.set(dist * 0.55, dist * 0.62, dist * 0.58);
     camera.near = dist / 100;
     camera.far = dist * 10;

@@ -5,16 +5,31 @@ zone: mechanical
 role: Solo
 status: complete # VERIFY: status
 start: "2026" # VERIFY: date
-summary: A monitor mount I designed in Fusion 360 to float a screen above the desk. # VERIFY: one-line description
-tldr: A mechanical side project. I modeled a monitor holder in Fusion 360 so the screen floats above the desk, then built it. # VERIFY: what it does, how it was made (3D printed? machined?), and what made it interesting
-tools: [Fusion 360]
-tags: [mechanical design, CAD]
+summary: A second screen built from an old laptop panel and a driver board, hung off my existing monitor on 3D-printed brackets so it stands vertical and swivels into place.
+tldr: I turned an old laptop screen into a portrait second monitor. A driver board runs the panel, and a 3D-printed bracket I designed in Fusion 360 hooks over the top of my existing monitor. A hinged arm lets the screen swing out and swivel to the angle I want, with no stand or desk space needed.
+tools: [Fusion 360, 3D printing, LCD driver board]
+tags: [mechanical design, CAD, 3D printing, upcycling]
 order: 10
 hero:
+  image: ../../../assets/projects/monitor-holder-front.png
+  poster: /img/floating-monitor-holder.webp
   model: /models/floating-monitor-holder.glb
-  alt: 3D model of the floating monitor holder
+  alt: Fusion 360 model of the monitor holder, a triangular hinged arm and a frame that holds the laptop panel
+  caption: The holder in Fusion 360. The tall back plate hooks over the main monitor; the hinge knuckles at the top and middle let the triangular arm and panel frame swing out.
 ---
 
+import { Image } from "astro:assets";
+import side from "../../../assets/projects/monitor-holder-side.png";
 import V from "../../../components/V.astro";
 
-<V>Write-up to come: the design constraints, how it attaches, and what you'd change in a second version.</V>
+## Design
+
+The assembly has three parts:
+
+- **Mount.** A tall back plate hangs over the top edge of my existing monitor, so nothing clamps to the desk or drills into anything.
+- **Hinge.** Two knuckles connect the mount to a triangular arm. The triangle keeps the arm stiff while using little material, and the cut-out saves print time.
+- **Panel frame.** A frame at the bottom of the arm holds the laptop panel in portrait. <V>A pocket for the driver board sits behind it.</V>
+
+<Image src={side} alt="Side view of the holder in Fusion 360, showing the triangular arm and the driver-board pocket behind the panel frame" widths={[480, 720]} sizes="(max-width: 720px) 100vw, 680px" />
+
+<V>The parts are joined with dovetail-style tabs (the notches along the arm), so the large parts could be printed separately on a normal-sized print bed.</V>

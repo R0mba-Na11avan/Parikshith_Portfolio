@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IEEE-13 Feeder Scenario Viewer</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header id="topbar">
+  <h1>IEEE-13 Feeder Scenario Viewer</h1>
+  <div id="dropZone" tabindex="0">
+    <span id="dropLabel">Drop a scenario's <code>*_pf_results.csv</code> and <code>*_pf_nodes.csv</code> here (or click to browse)</span>
+    <input type="file" id="fileInput" accept=".csv" multiple hidden>
+  </div>
+  <div id="scenarioLabel">No scenario loaded</div>
+  <div id="statusMsg"></div>
+</header>
+
+<main>
+  <section id="diagramSection">
+    <svg id="diagramSvg" viewBox="0 0 900 420" preserveAspectRatio="xMidYMid meet"></svg>
+  </section>
+
+  <section id="chartSection">
+    <svg id="chartSvg" viewBox="0 0 900 220" preserveAspectRatio="xMidYMid meet"></svg>
+  </section>
+
+  <section id="scrubSection">
+    <button id="playBtn" disabled>&#9654; Play</button>
+    <input type="range" id="scrubber" min="0" max="0" step="1" value="0" disabled>
+    <span id="hourLabel">--:--</span>
+  </section>
+</main>
+
+<div id="tooltip" class="hidden"></div>
+<div id="pinnedPanel" class="hidden">
+  <button id="pinnedClose">&times;</button>
+  <div id="pinnedContent"></div>
+</div>
+
+<script src="viewer.js"></script>
+<script src="embed.js"></script>
+</body>
+</html>

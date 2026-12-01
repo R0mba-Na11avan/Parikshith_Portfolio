@@ -1,0 +1,37 @@
+---
+// The EV feeder viewer from the research repo, served from public/research/ev-feeder-viewer/.
+import { url } from "../lib/url";
+const src = url("/research/ev-feeder-viewer/");
+---
+
+<div class="embed">
+  <iframe src={src} title="Interactive IEEE 13-node feeder viewer: bus voltages and load over a day for each EV scenario" loading="lazy"></iframe>
+  <a class="full" href={src} target="_blank" rel="noopener">Open full screen ↗</a>
+</div>
+
+<style>
+  .embed {
+    position: relative;
+    margin: 1.5em 0 0.5em;
+  }
+  iframe {
+    display: block;
+    width: 100%;
+    height: 720px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: #0e1319;
+  }
+  .full {
+    display: inline-block;
+    margin-top: 8px;
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+    font-size: 0.82rem;
+    color: var(--accent);
+  }
+  @media (max-width: 640px) {
+    iframe {
+      height: 540px;
+    }
+  }
+</style>
