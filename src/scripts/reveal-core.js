@@ -156,28 +156,32 @@
     var k = (0.4 * H) / 56; // the apple is ~40% of the screen tall
     return { k: k, ax: W / 2, ay0: H * 0.42, ay1: H * 0.52, groundY: H * 0.52 + 26 * k, fallWorld: 2.4 * H };
   }
+  // u in [0, IMPACT]: the tracked, tumbling fall. After IMPACT the apple sinks away into a ripple
+  // that runs out along the ground; u = 1 (the act's last frame) is the ripple with no apple.
+  var IMPACT = 0.72;
   R.sceneResearch = function (ctx, W, H, u, morph) {
     var L = researchLayout(W, H);
     ctx.fillStyle = "#000";
     ctx.globalAlpha = clamp(0.92 + 0.08 * seg(u, 0, 0.1));
     ctx.fillRect(0, 0, W, H);
     ctx.globalAlpha = 1;
-    var f = u * u; // distance fallen (fraction): constant acceleration
-    var d = f * L.fallWorld, v = 2 * u * L.fallWorld; // camera offset and speed (px per unit u)
+    var fu = Math.min(1, u / IMPACT);
+    var f = fu * fu; // distance fallen (fraction): constant acceleration
+    var d = f * L.fallWorld, v = 2 * fu * L.fallWorld * (u > IMPACT ? 0 : 1); // camera offset and speed
     var r = rng(11);
     ctx.lineCap = "round";
     for (var i = 0; i < 170; i++) {
       var sx = r() * W, sy0 = r() * (H + 60), b = 0.25 + r() * 0.6;
       var y = (((sy0 - d) % (H + 60)) + (H + 60)) % (H + 60) - 30;
       var streak = 1 + v * 0.012;
-      ctx.strokeStyle = "rgba(255,255,255," + (b * (1 - 0.3 * u)).toFixed(3) + ")";
+      ctx.strokeStyle = "rgba(255,255,255," + (b * (1 - 0.3 * fu)).toFixed(3) + ")";
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.moveTo(sx, y);
       ctx.lineTo(sx, y + streak);
       ctx.stroke();
     }
-    var ay = lerp(L.ay0, L.ay1, u);
+    var ay = lerp(L.ay0, L.ay1, fu);
     // the ground rises into view as the apple nears it
     var gy = L.groundY + (1 - f) * L.fallWorld * 0.35;
     if (gy < H + 4) {
@@ -193,8 +197,34 @@
       ctx.fillStyle = g;
       ctx.fillRect(0, gy, W, 160);
     }
-    var rot = 0.25 * u + 5.5 * u * u; // tumbling faster as it falls
-    R.drawApple(ctx, L.ax, ay, L.k, rot, morph === undefined ? 1 : morph, u >= 1 ? 1 : 0);
+    // the ripple: a damped wave running out from the impact along the ground
+    if (u > IMPACT) {
+      var rt = seg(u, IMPACT, 1) * 0.55; // seconds of ripple
+      var front = L.k * 6 + rt * W * 0.9;
+      var amp = H * 0.08 * Math.exp(-rt * 1.6);
+      ctx.strokeStyle = "#8fb3ff";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (var x = 0; x <= W; x += 3) {
+        var dd = Math.abs(x - L.ax);
+        var env = Math.exp(-dd / (W * 0.35)) * (dd < front ? 1 : Math.exp(-(dd - front) / 18));
+        var yy = L.groundY - amp * env * Math.sin(dd * 0.03 - rt * 22);
+        if (x === 0) ctx.moveTo(x, yy);
+        else ctx.lineTo(x, yy);
+      }
+      ctx.stroke();
+    }
+    // the apple, tumbling faster as it falls; at impact it squashes and sinks into the ripple
+    var gone = seg(u, IMPACT, IMPACT + 0.09);
+    if (gone < 1) {
+      var rot = 0.25 * fu + 5.5 * fu * fu;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, W, L.groundY); // the ground swallows it
+      ctx.clip();
+      R.drawApple(ctx, L.ax, ay + gone * L.k * 40, L.k, rot, (morph === undefined ? 1 : morph) * (1 - gone), u > IMPACT ? 1 : 0);
+      ctx.restore();
+    }
   };
 
   // ---------------------------------------------------------------------------------------------
@@ -384,6 +414,7 @@
         // ink blots spread from the impact; the page bleeds through, tinted wet-ink blue, drying clear
         ctx.globalCompositeOperation = "destination-out";
         ctx.fillStyle = "#000";
+        ctx.filter = "blur(" + Math.round(9 * dpr) + "px)"; // feathered edges
         ctx.beginPath();
         blobs.forEach(function (b) {
           var g2 = b.main ? easeIn(seg(v, b.d0, b.d1)) : easeOut(seg(v, b.d0, b.d1));
@@ -391,6 +422,7 @@
         });
         ctx.fill();
         ctx.globalCompositeOperation = "source-over";
+        ctx.filter = "blur(" + Math.round(14 * dpr) + "px)";
         ctx.fillStyle = "rgba(24,38,92," + (0.32 * (1 - seg(v, 0.35, 1))).toFixed(3) + ")";
         ctx.beginPath();
         blobs.forEach(function (b) {
@@ -398,6 +430,7 @@
           if (g3 > 0) blobPath(ctx, b, b.R * g3);
         });
         ctx.fill();
+        ctx.filter = "none";
       } else {
         // cv: a beat of darkness, then a ring of light opens from the center
         var o = easeOut(seg(v, 0.22, 1));

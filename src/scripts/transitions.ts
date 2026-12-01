@@ -29,7 +29,7 @@ declare global {
 }
 
 const PULL = 0.45;
-const ACT: Record<World, number> = { hardware: 1.4, software: 1.7, research: 1.3, cv: 1.2 };
+const ACT: Record<World, number> = { hardware: 1.4, software: 1.7, research: 1.6, cv: 1.2 };
 
 function core() {
   return window.__reveal;
@@ -250,7 +250,8 @@ function makeSoftware(W: number, H: number, symbols: string[]): Act {
   };
 }
 
-// Research: the big apple tumbles while the camera tracks its fall (drawn by the shared core).
+// Research: the big apple tumbles while the camera tracks its fall, then vanishes into a ripple
+// along the ground (drawn by the shared core).
 function makeResearch(W: number, H: number): Act {
   const { seg, smooth } = core().u;
   return (ctx, u) => {
