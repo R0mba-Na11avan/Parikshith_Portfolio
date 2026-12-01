@@ -106,6 +106,7 @@ export function mountHub(section: HTMLElement) {
     set("--worlds", smooth(seg(p, 0.92, 0.99)));
     set("--skip", 1 - seg(p, 0.86, 0.92));
     section.classList.toggle("orbit-ready", p > 0.94);
+    document.documentElement.classList.toggle("hub-playing", p > 0.02 && p < 0.94);
     bh?.setActive(p > 0.68);
     bh?.setElevation(lerp(START_ELEV, END_ELEV, smooth(seg(p, 0.8, 0.95))));
 

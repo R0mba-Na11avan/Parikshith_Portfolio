@@ -3,6 +3,7 @@ import "../styles/global.css";
 import Nav from "../components/Nav.astro";
 import Footer from "../components/Footer.astro";
 import { site, type World } from "../data/site";
+import revealCore from "../scripts/reveal-core.js?raw";
 import { url } from "../lib/url";
 
 interface Props {
@@ -38,19 +39,11 @@ const og = new URL(url(ogImage ?? `/og/${world}.png`), Astro.site);
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={og} />
     <meta name="twitter:card" content="summary_large_image" />
-    <script is:inline>
-      // Arriving from a hub transition: play the short arrival (see .arriving in global.css).
-      try {
-        var w = sessionStorage.getItem("arrive");
-        if (w) {
-          sessionStorage.removeItem("arrive");
-          document.documentElement.classList.add("arriving");
-        }
-      } catch (e) {}
-    </script>
 
   </head>
   <body>
+    <!-- World reveals: runs before the page's first paint (see src/scripts/reveal-core.js) -->
+    <script is:inline set:html={revealCore} />
     <a class="skip" href="#main">Skip to content</a>
     {!bare && <Nav world={world} />}
     <main id="main">
